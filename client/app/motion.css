@@ -1,0 +1,48 @@
+/*
+ * Motion tokens (emil-design-eng rules, D-32).
+ * - Custom ease-out for enter/exit; UI durations ≤ 250 ms.
+ * - Buttons press in slightly; popovers grow from their trigger.
+ * - The ⌘K command menu has NO open/close animation (used many times a day).
+ * - prefers-reduced-motion keeps fades, drops movement.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 140ms;
+  --duration-popover: 180ms;
+  --duration-drawer: 240ms;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition: transform var(--duration-press) var(--ease-out);
+}
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+[data-popover-popup],
+[data-menu-popup] {
+  transform-origin: var(--transform-origin);
+}
+
+[data-command-menu],
+[data-command-menu] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+    animation: none !important;
+  }
+  button:active,
+  [role="button"]:active {
+    transform: none;
+  }
+}
