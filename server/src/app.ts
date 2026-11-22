@@ -8,6 +8,7 @@ import { env } from "./config/env"
 import { compressResponses } from "./middleware/compress"
 import { errorHandler } from "./middleware/errorHandler"
 import healthRoutes from "./modules/health/health.routes"
+import settingsRoutes from "./modules/settings/settings.routes"
 
 /** JSON bodies only; files go straight to Cloudinary, imports through multer (2 MB). */
 export const JSON_BODY_LIMIT_BYTES = 256 * 1024
@@ -25,6 +26,7 @@ app.use(express.json({ limit: JSON_BODY_LIMIT_BYTES }))
 app.use(compressResponses())
 
 app.use("/api/health", healthRoutes)
+app.use("/api/settings", settingsRoutes)
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found" })
