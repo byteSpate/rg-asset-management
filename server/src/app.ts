@@ -9,6 +9,7 @@ import { env } from "./config/env"
 import { compressResponses } from "./middleware/compress"
 import { errorHandler } from "./middleware/errorHandler"
 import authRoutes from "./modules/auth/auth.routes"
+import dashboardRoutes from "./modules/dashboard/dashboard.routes"
 import departmentRoutes from "./modules/departments/departments.routes"
 import healthRoutes from "./modules/health/health.routes"
 import jobRoutes from "./modules/jobs/jobs.routes"
@@ -42,6 +43,7 @@ const mounts: [string, Router][] = [
   ["/api/uploads", uploadRoutes],
   ["/api/jobs", jobRoutes],
   ["/api/settings", settingsRoutes],
+  ["/api/dashboard", dashboardRoutes],
 ]
 for (const [path, router] of mounts) app.use(path, router)
 

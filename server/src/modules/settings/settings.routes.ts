@@ -2,6 +2,7 @@ import { Router } from "express"
 import { z } from "zod"
 
 import { isEditableSetting, SETTING_SCHEMAS } from "../../core/settings"
+import { settingsHealth } from "../../core/settings.health"
 import { getAllSettings, setSetting } from "../../core/settings.service"
 import { AppError } from "../../middleware/errorHandler"
 import { requireAuth } from "../../middleware/requireAuth"
@@ -13,6 +14,14 @@ const router = Router()
 router.get("/", requireAuth, requirePermission("settings.manage"), async (_req, res, next) => {
   try {
     res.json({ settings: await getAllSettings() })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.get("/health", requireAuth, requirePermission("settings.manage"), async (_req, res, next) => {
+  try {
+    res.json(await settingsHealth())
   } catch (err) {
     next(err)
   }
