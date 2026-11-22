@@ -1,8 +1,9 @@
 import cookieParser from "cookie-parser"
 import cors from "cors"
-import express from "express"
+import express, { type Router } from "express"
 import helmet from "helmet"
 
+import { mountApiDocs } from "./apiDocs"
 import { parseOrigins } from "./config/cors"
 import { env } from "./config/env"
 import { compressResponses } from "./middleware/compress"
@@ -10,6 +11,8 @@ import { errorHandler } from "./middleware/errorHandler"
 import authRoutes from "./modules/auth/auth.routes"
 import departmentRoutes from "./modules/departments/departments.routes"
 import healthRoutes from "./modules/health/health.routes"
+import jobRoutes from "./modules/jobs/jobs.routes"
+import uploadRoutes from "./modules/uploads/uploads.routes"
 import notificationRoutes from "./modules/notifications/notifications.routes"
 import userRoutes from "./modules/users/users.routes"
 import settingsRoutes from "./modules/settings/settings.routes"
@@ -29,12 +32,20 @@ app.use(cookieParser())
 app.use(express.json({ limit: JSON_BODY_LIMIT_BYTES }))
 app.use(compressResponses())
 
-app.use("/api/health", healthRoutes)
-app.use("/api/auth", authRoutes)
-app.use("/api/users", userRoutes)
-app.use("/api/departments", departmentRoutes)
-app.use("/api/notifications", notificationRoutes)
-app.use("/api/settings", settingsRoutes)
+/** Every router and its mount path, listed once so the API docs can find them. */
+const mounts: [string, Router][] = [
+  ["/api/health", healthRoutes],
+  ["/api/auth", authRoutes],
+  ["/api/users", userRoutes],
+  ["/api/departments", departmentRoutes],
+  ["/api/notifications", notificationRoutes],
+  ["/api/uploads", uploadRoutes],
+  ["/api/jobs", jobRoutes],
+  ["/api/settings", settingsRoutes],
+]
+for (const [path, router] of mounts) app.use(path, router)
+
+mountApiDocs(app, mounts)
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found" })

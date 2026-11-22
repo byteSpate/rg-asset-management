@@ -3,5 +3,5 @@
   "regions": ["sin1"],
   "functions": { "src/index.ts": { "maxDuration": 60, "memory": 2048 } },
   "git": { "deploymentEnabled": { "main": false } },
-  "crons": []
+  "crons": [{ "path": "/api/jobs/heartbeat", "schedule": "0 3 * * *" }]
 }

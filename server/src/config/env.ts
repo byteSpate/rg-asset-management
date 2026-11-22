@@ -37,6 +37,8 @@ const envSchema = z.object({
   MAIL_MODE: z.enum(["live", "redirect", "log"]).optional(),
   MAIL_REDIRECT_TO: z.string().optional(),
   CRON_SECRET: z.string().optional(),
+  // Swagger at /api/docs. Unset: on everywhere except production.
+  API_DOCS: z.enum(["on", "off"]).optional(),
   // Local PDF rendering only; on Vercel the browser comes from @sparticuz/chromium.
   CHROME_EXECUTABLE_PATH: z.string().optional(),
 })

@@ -13,6 +13,8 @@ export const SETTING_SCHEMAS = {
   "tracking.stuckDays": z.int().min(1).max(60),
   "format.assetTagPrefix": z.string().trim().regex(/^[A-Z0-9-]{2,16}$/, "Use 2–16 capital letters, digits or dashes"),
   "format.userCodePrefix": z.string().trim().regex(/^[A-Z0-9-]{2,16}$/, "Use 2–16 capital letters, digits or dashes"),
+  // Internal: written by the heartbeat job, never by the Settings screen.
+  "jobs.lastHeartbeat": z.string().nullable(),
 } as const
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS
@@ -24,8 +26,12 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "tracking.stuckDays": 3,
   "format.assetTagPrefix": "RG-AST",
   "format.userCodePrefix": "RG-U",
+  "jobs.lastHeartbeat": null,
 }
 
+/** Keys the system writes itself; PUT /api/settings refuses them. */
+const INTERNAL_KEYS: ReadonlySet<string> = new Set(["jobs.lastHeartbeat"])
+
 export function isEditableSetting(key: string): key is SettingKey {
-  return Object.prototype.hasOwnProperty.call(SETTING_SCHEMAS, key)
+  return Object.prototype.hasOwnProperty.call(SETTING_SCHEMAS, key) && !INTERNAL_KEYS.has(key)
 }
