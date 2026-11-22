@@ -1,0 +1,24 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// The ten roles from SRS v1.3 §2. The permission defaults per role live in
+// src/core/permissions.ts; the client mirrors this list by hand.
+enum Role {
+  EMPLOYEE
+  DEPT_REVIEWER
+  IT_MANAGER
+  IT_OFFICER
+  PROCUREMENT
+  STORE
+  QC
+  FINANCE
+  MANAGEMENT
+  SYS_ADMIN
+}
