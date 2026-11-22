@@ -31,6 +31,11 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  // log (default when unset): never opens SMTP. redirect: every email goes to
+  // MAIL_REDIRECT_TO with "[to: …]" in the subject (staging/preview).
+  // live: real recipients (production at go-live). D-24.
+  MAIL_MODE: z.enum(["live", "redirect", "log"]).optional(),
+  MAIL_REDIRECT_TO: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   // Local PDF rendering only; on Vercel the browser comes from @sparticuz/chromium.
   CHROME_EXECUTABLE_PATH: z.string().optional(),
@@ -40,6 +45,15 @@ const envSchema = z.object({
   .refine((v) => !v.SMTP_HOST || !!v.EMAIL_FROM, {
     message: "EMAIL_FROM is required when SMTP_HOST is set",
     path: ["EMAIL_FROM"],
+  })
+  // Review Focus 3: a preview deploy can never mail a real address by accident.
+  .refine((v) => v.MAIL_MODE !== "redirect" || !!v.MAIL_REDIRECT_TO, {
+    message: "MAIL_REDIRECT_TO is required when MAIL_MODE=redirect",
+    path: ["MAIL_REDIRECT_TO"],
+  })
+  .refine((v) => (v.MAIL_MODE !== "live" && v.MAIL_MODE !== "redirect") || (!!v.SMTP_HOST && !!v.EMAIL_FROM), {
+    message: "SMTP_HOST and EMAIL_FROM are required when MAIL_MODE is live or redirect",
+    path: ["SMTP_HOST"],
   })
 
 export type Env = z.infer<typeof envSchema>

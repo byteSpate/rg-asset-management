@@ -154,7 +154,7 @@ model EmailDispatch {
   to           String
   kind         String
   subject      String
-  // SENT | LOGGED | FAILED
+  // PENDING (sending) | SENT | LOGGED (MAIL_MODE=log) | FAILED
   status       String
   redirectedTo String?
   entity       String?
