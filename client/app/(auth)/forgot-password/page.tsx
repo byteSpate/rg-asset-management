@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       subtitle="We will email you a link to set a new one."
       footer={
         <>
-          Locked out with no access to that inbox? Only your HR admin can change the email on your
+          Locked out with no access to that inbox? Only your System Administrator can change the email on your
           record.
         </>
       }

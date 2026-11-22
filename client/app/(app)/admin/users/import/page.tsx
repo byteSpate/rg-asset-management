@@ -45,7 +45,7 @@ export default function UserImportPage() {
   return (
     <>
       <PageHeader title="Import staff from Excel" subtitle="One row per person. Nothing is saved until you press Create." actions={
-        <Button variant="outline" render={<a href="/api/users/import/template?format=xlsx" onClick={(e) => { e.preventDefault(); void downloadTemplate(token) }} />}>Download template</Button>
+        <Button variant="outline" nativeButton={false} render={<a href="/api/users/import/template?format=xlsx" onClick={(e) => { e.preventDefault(); void downloadTemplate(token) }} />}>Download template</Button>
       } />
       <div className={`${CARD} space-y-4 p-4`}>
         <input type="file" accept=".xlsx,.csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null) }} className="text-sm" />

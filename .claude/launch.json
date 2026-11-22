@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-testdb",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx src/index.ts"],
+      "port": 4000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd client && API_ORIGIN=http://localhost:4000 npx next dev -p 3100"],
+      "port": 3100
+    }
+  ]
+}

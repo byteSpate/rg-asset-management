@@ -61,7 +61,7 @@ export function ForgotPasswordForm() {
             after it was sent.
           </p>
           <p>
-            Nothing arrived? Check the spam folder first. After that, your HR admin can confirm
+            Nothing arrived? Check the spam folder first. After that, your System Administrator can confirm
             which address is on your record.
           </p>
         </AuthNotice>

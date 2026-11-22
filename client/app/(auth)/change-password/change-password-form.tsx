@@ -80,7 +80,7 @@ export function ChangePasswordForm() {
           label={forced ? "Temporary password" : "Current password"}
           htmlFor="current-password"
           icon={RiKey2Line}
-          hint={forced ? "The one-time password from your HR admin's email." : undefined}
+          hint={forced ? "The temporary password from your invite email." : undefined}
         >
           <PasswordInput
             id="current-password"

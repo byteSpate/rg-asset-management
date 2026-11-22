@@ -27,7 +27,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       <PageHeader
         title={u.fullName}
         subtitle={`${u.idCode} · ${ROLE_LABELS[u.role]} · ${u.department.name}${u.isActive ? "" : " · Deactivated"}`}
-        actions={<><Button variant="outline" render={<Link href="/admin/users" />}>Back</Button><Button onClick={() => setEditing(true)}>Edit</Button></>}
+        actions={<><Button variant="outline" nativeButton={false} render={<Link href="/admin/users" />}>Back</Button><Button onClick={() => setEditing(true)}>Edit</Button></>}
       />
       <dl className={`${CARD} mb-6 grid gap-4 p-4 text-sm sm:grid-cols-3`}>
         <div><dt className="text-xs text-ink-muted">Email</dt><dd>{u.email}</dd></div>

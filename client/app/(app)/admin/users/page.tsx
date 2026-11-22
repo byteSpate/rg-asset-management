@@ -48,7 +48,7 @@ function UsersPageInner() {
         title="Users"
         subtitle="Everyone who can sign in, with their role and department."
         actions={<>
-          <Button variant="outline" render={<Link href="/admin/users/import" />}>Import from Excel</Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/admin/users/import" />}>Import from Excel</Button>
           <Button onClick={() => setCreating(true)}>New user</Button>
         </>}
       />
@@ -74,7 +74,7 @@ function UsersPageInner() {
             {data?.users.map((u) => (
               <tr key={u.id} className="border-t border-line">
                 <td className="px-4 py-2.5"><button type="button" onClick={() => router.push(`/admin/users/${u.id}`)} className="text-left font-medium text-ink hover:underline">{u.fullName}</button><div className="text-xs text-ink-muted">{u.email}</div></td>
-                <td className="px-4 py-2.5 tabular-nums">{u.idCode}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{u.idCode}</td>
                 <td className="px-4 py-2.5">{ROLE_LABELS[u.role]}</td>
                 <td className="px-4 py-2.5">{u.department.name}</td>
                 <td className="px-4 py-2.5 text-xs text-ink-muted">{u.inviteSentAt ? (u.lastLoginAt ? "Signed in" : "Sent") : "Not sent"}</td>
