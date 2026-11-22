@@ -5,11 +5,12 @@ import { isEditableSetting, SETTING_SCHEMAS } from "../../core/settings"
 import { getAllSettings, setSetting } from "../../core/settings.service"
 import { AppError } from "../../middleware/errorHandler"
 import { requireAuth } from "../../middleware/requireAuth"
+import { requirePermission } from "../../middleware/requirePermission"
 import { validate } from "../../middleware/validate"
 
 const router = Router()
 
-router.get("/", requireAuth, async (_req, res, next) => {
+router.get("/", requireAuth, requirePermission("settings.manage"), async (_req, res, next) => {
   try {
     res.json({ settings: await getAllSettings() })
   } catch (err) {
@@ -20,6 +21,7 @@ router.get("/", requireAuth, async (_req, res, next) => {
 router.put(
   "/:key",
   requireAuth,
+  requirePermission("settings.manage"),
   validate({ params: z.object({ key: z.string() }), body: z.object({ value: z.unknown() }) }),
   async (req, res, next) => {
     try {
