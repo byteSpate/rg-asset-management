@@ -7,6 +7,7 @@ import { parseOrigins } from "./config/cors"
 import { env } from "./config/env"
 import { compressResponses } from "./middleware/compress"
 import { errorHandler } from "./middleware/errorHandler"
+import authRoutes from "./modules/auth/auth.routes"
 import healthRoutes from "./modules/health/health.routes"
 import settingsRoutes from "./modules/settings/settings.routes"
 
@@ -26,6 +27,7 @@ app.use(express.json({ limit: JSON_BODY_LIMIT_BYTES }))
 app.use(compressResponses())
 
 app.use("/api/health", healthRoutes)
+app.use("/api/auth", authRoutes)
 app.use("/api/settings", settingsRoutes)
 
 app.use("/api", (_req, res) => {
