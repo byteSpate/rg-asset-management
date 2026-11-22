@@ -40,8 +40,10 @@ that branch, or a stable staging API URL.
 
 ## First deploy
 
-1. **Open a PR.** CI runs the tests, the `migrate-staging` job applies migrations to staging, and
-   Vercel builds the previews.
+1. **Open a PR.** CI runs the tests and Vercel builds the previews. To put a branch on staging, push
+   it to the `staging` branch, or run the workflow by hand (Actions → CI → Run workflow). The
+   `migrate-staging` job then applies its migrations. Staging is shared, so it is never migrated
+   from ordinary PRs.
 2. **Seed staging once**, from your machine:
    `cd server && DATABASE_URL=<staging direct> SEED_ADMIN_EMAIL=… SEED_ADMIN_NAME=… SEED_ADMIN_ID_CODE=… SEED_DEPARTMENTS="IT:Information Technology,…" npm run seed`
    It prints the admin's temporary password once.
@@ -53,6 +55,13 @@ that branch, or a stable staging API URL.
    - `POST /api/uploads/sign`, then a 6–10 MB phone photo uploads straight to Cloudinary.
    - `curl -H "Authorization: Bearer $CRON_SECRET" <api>/api/jobs/heartbeat` → 200.
    - `/api/docs` renders.
+   - **Check the client IP the API sees** (review #5). Sign in once, then look at the newest
+     `RefreshToken.ipAddress` in staging. It should be your own public IP. If every sign-in shows
+     the same Vercel address, the login rate limit is shared by everyone. Then switch the limiter
+     key to the `x-vercel-forwarded-for` / `x-real-ip` header before go-live.
+   - **Cloudinary upload size cap** (review #6): create an upload preset with `max_file_size`
+     around 15 MB, and add it to the signed parameters before go-live. The file types are already
+     signed per kind.
 4. **Merge to `main`.** The `release` job migrates prod, then deploys both projects. Seed prod the
    same way, once.
 5. **The next day after 03:00 UTC** (09:00 Dhaka), check `jobs.lastHeartbeat` or the Vercel cron log.

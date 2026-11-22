@@ -3,6 +3,11 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn(async () => ({ status: "LOGGED", dispatchId: "d" })) }))
 vi.mock("../../core/mailer", () => ({ sendMail }))
+const { hashSpy } = vi.hoisted(() => ({ hashSpy: vi.fn() }))
+vi.mock("../auth/auth.utils", async (orig) => {
+  const real = await orig<typeof import("../auth/auth.utils")>()
+  return { ...real, hashPassword: (p: string) => (hashSpy(p), real.hashPassword(p)) }
+})
 
 import prisma from "../../config/prisma"
 import { resetDb } from "../../test/db"
@@ -62,5 +67,11 @@ describe("staff Excel import", () => {
     expect(await sendPendingInvites("admin")).toEqual({ sent: 25, remaining: 5 })
     expect(await sendPendingInvites("admin")).toEqual({ sent: 5, remaining: 0 })
     expect(sendMail).toHaveBeenCalledTimes(30)
+  })
+  it("commit hashes once for the whole file, not once per row (review #2: Vercel 60 s)", async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => ["", `Q${i}`, `q${i}@r.com`, "Employee", "IT"])
+    hashSpy.mockClear()
+    await commitUserImport(await sheet(rows), "u.xlsx", "admin")
+    expect(hashSpy).toHaveBeenCalledTimes(1)
   })
 })

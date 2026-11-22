@@ -1,12 +1,11 @@
 import prisma from "../../config/prisma"
 import { writeAudit } from "../../core/audit"
-import { nextNumber } from "../../core/ids"
 import { cellText } from "../../core/import/import.cells"
 import { runCommit, runPreview, type ImportSpec } from "../../core/import/import.run"
 import type { ColumnSpec, ImportPreview, ParsedRow, RowIssue } from "../../core/import/import.types"
 import { Role } from "../../generated/prisma/enums"
 import { generateTemporaryPassword, hashPassword } from "../auth/auth.utils"
-import { normaliseEmail, normaliseIdCode, sendInvite } from "./users.service"
+import { nextFreeUserCode, normaliseEmail, normaliseIdCode, sendInvite } from "./users.service"
 
 /** Labels people actually type, mapped to roles. Enum names are accepted too. */
 export const ROLE_LABELS: Record<string, Role> = {
@@ -139,13 +138,15 @@ export async function commitUserImport(buffer: Buffer, fileName: string, actorId
   return runCommit(buffer, fileName, spec, async (rows) => {
     // Hash outside the transaction: bcrypt is the slow part and needs no DB.
     // The temporary password is never sent; each invite issues a fresh one.
-    const hashes = await Promise.all(rows.map(() => hashPassword(generateTemporaryPassword())))
+    // One hash for the whole file (review #2): bcrypt per row would blow Vercel's 60 s.
+    // Nobody can sign in with it — every invite sets a fresh password.
+    const unusableHash = await hashPassword(generateTemporaryPassword())
     return prisma.$transaction(
       async (tx) => {
-        for (const [i, r] of rows.entries()) {
-          const idCode = r.idCode ?? (await nextNumber(tx, "USR"))
+        for (const r of rows) {
+          const idCode = r.idCode ?? (await nextFreeUserCode(tx))
           const u = await tx.user.create({
-            data: { idCode, email: r.email, fullName: r.fullName, role: r.role, departmentId: r.departmentId!, phone: r.phone, designation: r.designation, passwordHash: hashes[i]!, mustChangePassword: true, inviteSentAt: null },
+            data: { idCode, email: r.email, fullName: r.fullName, role: r.role, departmentId: r.departmentId!, phone: r.phone, designation: r.designation, passwordHash: unusableHash, mustChangePassword: true, inviteSentAt: null },
             select: { id: true },
           })
           await writeAudit(tx, { entity: "USER", entityId: u.id, action: "IMPORT", changedBy: actorId, after: { email: r.email, idCode, role: r.role } })

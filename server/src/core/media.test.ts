@@ -9,18 +9,23 @@ beforeEach(() => Object.assign(env, { CLOUDINARY_CLOUD_NAME: "rg", CLOUDINARY_AP
 
 describe("signUpload", () => {
   it("returns a signature that verifies with the API secret, in the kind/owner folder", () => {
-    const s = signUpload("INVOICE", "grn1")
-    expect(s.folder).toBe("rg-assets/invoice/grn1")
+    const s = signUpload("INVOICE", "grn1", "user7")
+    expect(s.folder).toBe("rg-assets/invoice/grn1/user7")
     expect(s.cloudName).toBe("rg")
     expect(s.publicId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(cloudinary.utils.api_sign_request({ timestamp: s.timestamp, folder: s.folder, public_id: s.publicId, type: "authenticated" }, SECRET)).toBe(s.signature)
+    expect(cloudinary.utils.api_sign_request({ timestamp: s.timestamp, folder: s.folder, public_id: s.publicId, type: "authenticated", allowed_formats: s.allowedFormats }, SECRET)).toBe(s.signature)
   })
   it("uses the raw resource type for PDFs and image for photos", () => {
-    expect(signUpload("PO_PDF", "po1").resourceType).toBe("raw")
-    expect(signUpload("PHOTO", "a1").resourceType).toBe("image")
+    expect(signUpload("PO_PDF", "po1", "u").resourceType).toBe("raw")
+    expect(signUpload("PHOTO", "a1", "u").resourceType).toBe("image")
   })
   it("refuses with 503 when Cloudinary isn't configured", () => {
     Object.assign(env, { CLOUDINARY_API_SECRET: undefined })
-    expect(() => signUpload("PHOTO", "a1")).toThrow(expect.objectContaining({ statusCode: 503 }))
+    expect(() => signUpload("PHOTO", "a1", "u")).toThrow(expect.objectContaining({ statusCode: 503 }))
+  })
+  it("signs the allowed formats per kind (review #6): photos are images only, invoices may be PDF", () => {
+    expect(signUpload("PHOTO", "a1", "u").allowedFormats).toBe("jpg,jpeg,png,webp,heic")
+    expect(signUpload("INVOICE", "g1", "u").allowedFormats).toBe("jpg,jpeg,png,webp,heic,pdf")
+    expect(signUpload("PO_PDF", "p1", "u").allowedFormats).toBe("pdf")
   })
 })

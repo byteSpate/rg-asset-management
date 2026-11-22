@@ -17,7 +17,7 @@ describe("POST /api/uploads/sign", () => {
     Object.assign(env, { CLOUDINARY_CLOUD_NAME: "rg", CLOUDINARY_API_KEY: "k", CLOUDINARY_API_SECRET: "s" })
     const res = await request(app).post("/api/uploads/sign").set("Authorization", auth).send({ kind: "INVOICE", ownerId: "grn1" })
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ folder: "rg-assets/invoice/grn1", resourceType: "image" })
+    expect(res.body).toMatchObject({ folder: "rg-assets/invoice/grn1/u", resourceType: "image" })
   })
   it("400s an unknown kind", async () => {
     const res = await request(app).post("/api/uploads/sign").set("Authorization", auth).send({ kind: "VIRUS", ownerId: "x" })

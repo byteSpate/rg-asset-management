@@ -2,6 +2,7 @@ import prisma from "../config/prisma"
 import type { Role } from "../generated/prisma/enums"
 import { AppError } from "../middleware/errorHandler"
 import { writeAudit } from "./audit"
+import { coverageBlockers, GUARDED_KEYS } from "./coverage"
 import { effectivePermissions, NEVER_FOR_EMPLOYEE, type PermissionKey } from "./permissions"
 
 export interface Access {
@@ -50,6 +51,13 @@ export async function setOverride(userId: string, key: PermissionKey, granted: b
   if (!user) throw new AppError(404, "User not found")
   if (granted === true && user.role === "EMPLOYEE" && (NEVER_FOR_EMPLOYEE as readonly string[]).includes(key)) {
     throw new AppError(400, "This permission can't be given to an Employee")
+  }
+  if (granted !== true && (GUARDED_KEYS as readonly string[]).concat("requisition.dept_review").includes(key)) {
+    const full = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, departmentId: true, permissionOverrides: { select: { key: true, granted: true } } } })
+    const others = (full?.permissionOverrides ?? []).filter((o) => o.key !== key)
+    const overrides = granted === null ? others : [...others, { key, granted: false }]
+    const blockers = await coverageBlockers(userId, { role: user.role, departmentId: full?.departmentId ?? "", overrides })
+    if (blockers.length > 0) throw new AppError(409, "Someone else must be able to do this first", { blockers })
   }
   await prisma.$transaction(async (tx) => {
     if (granted === null) {

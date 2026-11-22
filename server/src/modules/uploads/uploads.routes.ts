@@ -16,7 +16,7 @@ router.post(
   validate({ body: z.object({ kind: z.enum(ATTACHMENT_KINDS), ownerId: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/) }) }),
   (req, res, next) => {
     try {
-      res.json(signUpload(req.body.kind, req.body.ownerId))
+      res.json(signUpload(req.body.kind, req.body.ownerId, req.user!.sub))
     } catch (err) {
       next(err)
     }

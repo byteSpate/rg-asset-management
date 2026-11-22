@@ -5,6 +5,7 @@ vi.mock("../../core/mailer", () => ({ sendMail }))
 
 import prisma from "../../config/prisma"
 import { setOverride } from "../../core/permissions.service"
+
 import { resetDb } from "../../test/db"
 import { makeDepartment, makeUser } from "../../test/factories"
 import { createUser, deactivateUser, deactivationBlockers, registerDeactivationHook, updateUser, __resetHooksForTests } from "./users.service"
@@ -125,5 +126,53 @@ describe("deactivation guard", () => {
     })
     await expect(deactivateUser(e.id, a.id)).rejects.toThrow("boom")
     expect((await prisma.user.findUniqueOrThrow({ where: { id: e.id } })).isActive).toBe(true)
+  })
+})
+
+describe("stage coverage guard on role and permission changes (review #1)", () => {
+  it("refuses to change the only IT Manager to Employee", async () => {
+    const a = await admin()
+    const itm = await makeUser({ role: "IT_MANAGER" })
+    await expect(updateUser(itm.id, { role: "EMPLOYEE" }, a.id)).rejects.toMatchObject({
+      statusCode: 409,
+      details: { blockers: expect.arrayContaining([expect.objectContaining({ key: "requisition.it_decide" })]) },
+    })
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: itm.id } })).role).toBe("IT_MANAGER")
+  })
+  it("refuses to remove po.approve from its only holder", async () => {
+    const a = await admin()
+    const itm = await makeUser({ role: "IT_MANAGER" })
+    await expect(setOverride(itm.id, "po.approve", false, a.id)).rejects.toMatchObject({ statusCode: 409 })
+  })
+  it("refuses to demote the only System Administrator (no one could manage users)", async () => {
+    const a = await admin()
+    await expect(updateUser(a.id, { role: "EMPLOYEE" }, a.id)).rejects.toMatchObject({
+      statusCode: 409,
+      details: { blockers: expect.arrayContaining([expect.objectContaining({ key: "user.manage" })]) },
+    })
+  })
+  it("refuses to move the last reviewer out of their department when there's no HR fallback", async () => {
+    const a = await admin()
+    const sales = await makeDepartment("SALES", "Sales")
+    const it_ = await makeDepartment()
+    const rev = await makeUser({ role: "DEPT_REVIEWER", departmentId: sales.id })
+    await expect(updateUser(rev.id, { departmentId: it_.id }, a.id)).rejects.toMatchObject({ statusCode: 409 })
+  })
+  it("allows the change once someone else holds the key", async () => {
+    const a = await admin()
+    const itm = await makeUser({ role: "IT_MANAGER" })
+    await makeUser({ role: "IT_MANAGER" })
+    await updateUser(itm.id, { role: "EMPLOYEE" }, a.id)
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: itm.id } })).role).toBe("EMPLOYEE")
+  })
+})
+
+describe("generated ID Codes skip codes typed by hand (review #3)", () => {
+  it("issues RG-U-0002 when RG-U-0001 was typed by an admin", async () => {
+    const a = await admin()
+    const d = await makeDepartment()
+    await createUser({ fullName: "Typed", email: "typed@r.com", idCode: "RG-U-0001", role: "EMPLOYEE", departmentId: d.id }, a.id)
+    const u = await createUser({ fullName: "Auto", email: "auto@r.com", role: "EMPLOYEE", departmentId: d.id }, a.id)
+    expect(u.idCode).toBe("RG-U-0002")
   })
 })

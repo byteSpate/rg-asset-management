@@ -3,8 +3,9 @@ import prisma from "../../config/prisma"
 import { writeAudit } from "../../core/audit"
 import { nextNumber } from "../../core/ids"
 import { sendMail } from "../../core/mailer"
-import { effectivePermissions, NEVER_FOR_EMPLOYEE, STAGE_CRITICAL_KEYS, type PermissionKey } from "../../core/permissions"
-import { holdersOf, invalidateAccess } from "../../core/permissions.service"
+import { coverageBlockers, type CoverageBlocker } from "../../core/coverage"
+import { effectivePermissions, NEVER_FOR_EMPLOYEE } from "../../core/permissions"
+import { invalidateAccess } from "../../core/permissions.service"
 import type { Prisma } from "../../generated/prisma/client"
 import type { Role } from "../../generated/prisma/enums"
 import { AppError } from "../../middleware/errorHandler"
@@ -42,6 +43,18 @@ export interface CreateUserInput {
   departmentId: string
   phone?: string | null
   designation?: string | null
+}
+
+/**
+ * The next generated ID Code that nobody has typed by hand (review #3). The
+ * counter advances past taken codes, so one typed code can't wedge the series.
+ */
+export async function nextFreeUserCode(tx: Pick<Prisma.TransactionClient, "idCounter" | "setting" | "user">): Promise<string> {
+  for (let i = 0; i < 1000; i++) {
+    const code = await nextNumber(tx, "USR")
+    if (!(await tx.user.findUnique({ where: { idCode: code }, select: { id: true } }))) return code
+  }
+  throw new AppError(500, "Couldn't find a free ID Code")
 }
 
 /** Throws 409 naming the clashing field, so the form can mark it. */
@@ -88,7 +101,7 @@ export async function createUser(input: CreateUserInput, actorId: string): Promi
   const user = await prisma.$transaction(async (tx) => {
     await assertDepartment(tx, input.departmentId)
     await assertUnique(tx, { email, idCode: givenCode ?? undefined })
-    const idCode = givenCode ?? (await nextNumber(tx, "USR"))
+    const idCode = givenCode ?? (await nextFreeUserCode(tx))
     const created = await tx.user.create({
       data: {
         idCode,
@@ -123,6 +136,16 @@ export interface UpdateUserPatch {
 }
 
 export async function updateUser(id: string, patch: UpdateUserPatch, actorId: string): Promise<UserAccount> {
+  if (patch.role !== undefined || patch.departmentId !== undefined) {
+    const current = await prisma.user.findUnique({ where: { id }, select: { role: true, departmentId: true, permissionOverrides: { select: { key: true, granted: true } } } })
+    if (!current) throw new AppError(404, "User not found")
+    const blockers = await coverageBlockers(id, {
+      role: patch.role ?? current.role,
+      departmentId: patch.departmentId ?? current.departmentId,
+      overrides: current.permissionOverrides,
+    })
+    if (blockers.length > 0) throw new AppError(409, "Someone else must be able to do this person's steps first", { blockers })
+  }
   const updated = await prisma.$transaction(async (tx) => {
     const before = await tx.user.findUnique({ where: { id }, select: USER_SELECT })
     if (!before) throw new AppError(404, "User not found")
@@ -161,29 +184,11 @@ function pick(row: Record<string, unknown>, patch: object): Prisma.InputJsonValu
   return Object.fromEntries(Object.keys(patch).map((k) => [k, (row[k] ?? null) as Prisma.InputJsonValue]))
 }
 
-export interface DeactivationBlocker {
-  key: PermissionKey
-  departmentId?: string
-}
+export type DeactivationBlocker = CoverageBlocker
 
 /** Stages that would be left with nobody able to act if this user left (D-13). */
-export async function deactivationBlockers(userId: string): Promise<DeactivationBlocker[]> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, departmentId: true, isActive: true, permissionOverrides: { select: { key: true, granted: true } } },
-  })
-  if (!user || !user.isActive) return []
-  const mine = effectivePermissions(user.role, user.permissionOverrides)
-  const blockers: DeactivationBlocker[] = []
-  for (const key of STAGE_CRITICAL_KEYS) {
-    if (mine.has(key) && (await holdersOf(key, { excludeUserId: userId })).length === 0) blockers.push({ key })
-  }
-  if (mine.has("requisition.dept_review")) {
-    const others = await holdersOf("requisition.dept_review", { departmentId: user.departmentId, excludeUserId: userId })
-    const fallback = await holdersOf("requisition.dept_review_any", { excludeUserId: userId })
-    if (others.length === 0 && fallback.length === 0) blockers.push({ key: "requisition.dept_review", departmentId: user.departmentId })
-  }
-  return blockers
+export function deactivationBlockers(userId: string): Promise<DeactivationBlocker[]> {
+  return coverageBlockers(userId, null)
 }
 
 type DeactivationHook = (tx: Prisma.TransactionClient, userId: string, actorId: string) => Promise<void>

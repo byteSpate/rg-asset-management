@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, staging]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -53,11 +54,16 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  # Staging is shared, so it migrates only from the `staging` branch (or a manual run),
+  # never from every PR: an abandoned or edited PR migration would break it for everyone.
   # Additive migrations only during the pilot (docs/runbooks/deploy.md).
   migrate-staging:
-    if: github.event_name == 'pull_request'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/staging') || github.event_name == 'workflow_dispatch'
     needs: [server]
     runs-on: ubuntu-latest
+    concurrency:
+      group: migrate-staging
+      cancel-in-progress: false
     defaults:
       run:
         working-directory: server
@@ -78,6 +84,9 @@ jobs:
     needs: [server, client]
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: release-production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

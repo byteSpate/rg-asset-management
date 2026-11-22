@@ -11,6 +11,19 @@ export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
 
 const RAW_KINDS: ReadonlySet<AttachmentKind> = new Set(["PO_PDF", "LETTER_PDF"])
 
+const IMAGES = "jpg,jpeg,png,webp,heic"
+/** Signed into every upload, so a signature can't be reused for HTML, SVG, video or other files (review #6). */
+export const ALLOWED_FORMATS: Record<AttachmentKind, string> = {
+  PHOTO: IMAGES,
+  CONDITION_OUT: IMAGES,
+  CONDITION_IN: IMAGES,
+  QC_PHOTO: IMAGES,
+  INVOICE: `${IMAGES},pdf`,
+  QUOTATION: `${IMAGES},pdf`,
+  PO_PDF: "pdf",
+  LETTER_PDF: "pdf",
+}
+
 export function isMediaConfigured(): boolean {
   return Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET)
 }
@@ -29,6 +42,7 @@ export interface SignedUpload {
   folder: string
   publicId: string
   type: "authenticated"
+  allowedFormats: string
   resourceType: "image" | "raw"
 }
 
@@ -37,12 +51,18 @@ export interface SignedUpload {
  * bodies at 4.5 MB and phone photos are bigger). Authenticated type, as in
  * HRMS, so nothing is publicly reachable without a signed URL.
  */
-export function signUpload(kind: AttachmentKind, ownerId: string): SignedUpload {
+export function signUpload(kind: AttachmentKind, ownerId: string, uploaderId: string): SignedUpload {
   const c = configured()
   const timestamp = Math.floor(Date.now() / 1000)
-  const folder = `rg-assets/${kind.toLowerCase()}/${ownerId}`
+  // The uploader is part of the folder, so the later "record this attachment"
+  // step (P1+) can check publicId's folder against the caller and the owner (D-21).
+  const folder = `rg-assets/${kind.toLowerCase()}/${ownerId}/${uploaderId}`
   const publicId = randomUUID()
-  const signature = c.utils.api_sign_request({ timestamp, folder, public_id: publicId, type: "authenticated" }, env.CLOUDINARY_API_SECRET!)
+  const allowedFormats = ALLOWED_FORMATS[kind]
+  const signature = c.utils.api_sign_request(
+    { timestamp, folder, public_id: publicId, type: "authenticated", allowed_formats: allowedFormats },
+    env.CLOUDINARY_API_SECRET!
+  )
   return {
     cloudName: env.CLOUDINARY_CLOUD_NAME!,
     apiKey: env.CLOUDINARY_API_KEY!,
@@ -51,6 +71,7 @@ export function signUpload(kind: AttachmentKind, ownerId: string): SignedUpload 
     folder,
     publicId,
     type: "authenticated",
+    allowedFormats,
     resourceType: RAW_KINDS.has(kind) ? "raw" : "image",
   }
 }
