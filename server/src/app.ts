@@ -8,7 +8,9 @@ import { env } from "./config/env"
 import { compressResponses } from "./middleware/compress"
 import { errorHandler } from "./middleware/errorHandler"
 import authRoutes from "./modules/auth/auth.routes"
+import departmentRoutes from "./modules/departments/departments.routes"
 import healthRoutes from "./modules/health/health.routes"
+import userRoutes from "./modules/users/users.routes"
 import settingsRoutes from "./modules/settings/settings.routes"
 
 /** JSON bodies only; files go straight to Cloudinary, imports through multer (2 MB). */
@@ -28,6 +30,8 @@ app.use(compressResponses())
 
 app.use("/api/health", healthRoutes)
 app.use("/api/auth", authRoutes)
+app.use("/api/users", userRoutes)
+app.use("/api/departments", departmentRoutes)
 app.use("/api/settings", settingsRoutes)
 
 app.use("/api", (_req, res) => {
