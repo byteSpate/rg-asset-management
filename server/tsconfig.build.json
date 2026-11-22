@@ -1,4 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["**/*.test.ts", "**/*.testkit.ts", "node_modules", "dist"]
+  "compilerOptions": { "rootDir": "src" },
+  "include": ["src/**/*"],
+  "exclude": ["**/*.test.ts", "**/*.testkit.ts", "src/test/**", "node_modules", "dist"]
 }

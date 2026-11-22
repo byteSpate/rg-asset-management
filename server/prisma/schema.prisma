@@ -22,3 +22,168 @@ enum Role {
   MANAGEMENT
   SYS_ADMIN
 }
+
+// ── PEOPLE ────────────────────────────────────
+
+model Department {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  name     String  @unique
+  isActive Boolean @default(true)
+  users    User[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id String @id @default(uuid())
+  // SRS "ID Code": Rising's own staff ID, upper-cased; generated (RG-U-0001)
+  // only when the admin leaves it blank (D-15).
+  idCode       String     @unique
+  fullName     String
+  // Always stored trimmed and lower-cased.
+  email        String     @unique
+  phone        String?
+  designation  String?
+  passwordHash String
+  role         Role
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  isActive           Boolean   @default(true)
+  deactivatedAt      DateTime?
+  deactivatedBy      String?
+  mustChangePassword Boolean   @default(true)
+  // Null after a bulk import until "Send invites" reaches this user (D-31:
+  // no background sends, so invites go out in batches the admin triggers).
+  inviteSentAt       DateTime?
+  lastLoginAt        DateTime?
+
+  permissionOverrides UserPermission[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  notifications       Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId])
+  @@index([role, isActive])
+}
+
+// Per-user change on top of the role's defaults (D-17). granted=false is an
+// explicit removal. No row means "role default".
+model UserPermission {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  granted   Boolean
+  updatedBy String
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, key])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  sessionId  String   @default(uuid())
+  startedAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  userAgent  String?
+  ipAddress  String?
+
+  @@index([userId, sessionId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// ── SHARED ────────────────────────────────────
+
+// Append-only. A trigger in the init migration blocks UPDATE and DELETE (D-18).
+model AuditLog {
+  id        String   @id @default(uuid())
+  entity    String
+  entityId  String
+  action    String
+  changedBy String?
+  changedAt DateTime @default(now())
+  before    Json?
+  after     Json?
+  note      String?
+
+  @@index([entity, entityId, changedAt])
+  @@index([changedAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String?
+  link      String?
+  entity    String?
+  entityId  String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+// One row per email attempt, whatever MAIL_MODE is. `to` is always the
+// intended recipient, even when redirect mode sent it elsewhere.
+model EmailDispatch {
+  id           String    @id @default(uuid())
+  to           String
+  kind         String
+  subject      String
+  // SENT | LOGGED | FAILED
+  status       String
+  redirectedTo String?
+  entity       String?
+  entityId     String?
+  sentAt       DateTime?
+  error        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([entity, entityId])
+}
+
+// Human numbers: REQ-2026, PO-2026, GRN-2026 (yearly), AST, VEN, USR.
+model IdCounter {
+  id    String @id
+  value Int    @default(0)
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+// Login attempt counter shared by every Vercel instance (D-31, no Redis).
+model RateLimitBucket {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+}
