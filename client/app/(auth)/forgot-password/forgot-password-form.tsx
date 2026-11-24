@@ -83,7 +83,7 @@ export function ForgotPasswordForm() {
         label="Work email"
         htmlFor="reset-email"
         icon={RiMailLine}
-        hint="Staff sign in with an employee ID, but the reset link goes to the email address on your record."
+        hint="The reset link goes to the email address on your record."
       >
         <Input
           id="reset-email"

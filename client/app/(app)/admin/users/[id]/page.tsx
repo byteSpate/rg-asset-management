@@ -8,6 +8,7 @@ import { PermissionMatrix } from "@/components/admin/permission-matrix"
 import { UserFormDialog } from "@/components/admin/user-form-dialog"
 import { Heading } from "@/components/ds/heading"
 import { CARD, PageHeader } from "@/components/shell/page"
+import { LoadError, LoadingRows } from "@/components/shell/states"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { ROLE_LABELS } from "@/lib/api/types"
@@ -18,9 +19,10 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params)
   const token = useToken()
   const [editing, setEditing] = useState(false)
-  const { data } = useQuery({ queryKey: ["user", id], queryFn: () => api.user(token, id) })
-  const u = data?.user
-  if (!u) return <p className="text-sm text-ink-muted">Loading…</p>
+  const user = useQuery({ queryKey: ["user", id], queryFn: () => api.user(token, id) })
+  const u = user.data?.user
+  if (user.isError) return <div className={CARD}><LoadError what="this user" onRetry={() => void user.refetch()} /></div>
+  if (!u) return <div className={CARD}><LoadingRows rows={4} /></div>
 
   return (
     <>

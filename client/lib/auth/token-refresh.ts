@@ -71,7 +71,7 @@ export function createRenewer(deps: {
 /** One browser lock, shared by every tab of this site. Where there is none, renewals still share a flight. */
 function withBrowserLock<T>(fn: () => Promise<T>): Promise<T> {
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined
-  return locks ? (locks.request("byteSpate-session-renewal", () => fn()) as Promise<T>) : fn()
+  return locks ? (locks.request("rg-assets-session-renewal", () => fn()) as Promise<T>) : fn()
 }
 
 async function callRefreshEndpoint(): Promise<RenewResult> {

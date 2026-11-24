@@ -184,7 +184,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
           <span
             key={i}
             aria-hidden
-            className="h-1 flex-1 rounded-full transition-colors duration-200 ease-out-quint motion-reduce:transition-none"
+            className="h-1 flex-1 rounded-full transition-colors duration-200 ease-(--ease-out) motion-reduce:transition-none"
             style={{ background: i < filled ? level.color : "#E4E9EF" }}
           />
         ))}
@@ -210,8 +210,8 @@ export function AuthSubmit({
       type="submit"
       disabled={submitting}
       className={cn(
-        "h-11 w-full rounded-lg bg-ink text-body font-bold text-white",
-        "hover:bg-ink-strong disabled:opacity-60"
+        "h-11 w-full rounded-lg bg-brand-strong text-body font-bold text-surface",
+        "hover:bg-brand-deep disabled:opacity-60"
       )}
     >
       {submitting ? (

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T00:00:00Z",
+  "title": "Design System: Rising Group Assets",
+  "extensions": {
+    "colorMeta": {
+      "brand": { "role": "primary", "displayName": "Rising Green", "canonical": "#15a64d", "tonalRamp": ["#e8f5ec", "#15a64d", "#0e7a38", "#0b4f27"] },
+      "sun": { "role": "secondary", "displayName": "Sun", "canonical": "#fcb813", "tonalRamp": ["#fef4d8", "#f6dc96", "#fcb813", "#6e4a00"] },
+      "ink": { "role": "neutral", "displayName": "Logo Black", "canonical": "#231f20", "tonalRamp": ["#675f5c", "#49423f", "#2b2627", "#231f20", "#141112"] },
+      "surface-subtle": { "role": "neutral", "displayName": "Warm Ground", "canonical": "#f7f7f3", "tonalRamp": ["#ffffff", "#f7f7f3", "#f3f2ec", "#efede6", "#e5e2da", "#cfcac0"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Sign-in titles." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles." },
+      "title": { "displayName": "Title", "purpose": "Panel headings." },
+      "body": { "displayName": "Body", "purpose": "All working text." },
+      "label": { "displayName": "Label", "purpose": "Captions, table headers, hints." },
+      "reference": { "displayName": "Reference", "purpose": "Record numbers and codes." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Enter, exit and press." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Bottom drawer." },
+      { "name": "duration-press", "value": "140ms", "purpose": "Button press and colour changes." },
+      { "name": "duration-drawer", "value": "240ms", "purpose": "Drawer open and close." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Every primary action.",
+      "html": "<button class=\"ds-btn\">New user</button>",
+      "css": ".ds-btn { background: #0e7a38; color: #fff; border: 0; border-radius: 7.2px; height: 32px; padding: 0 12px; font: 500 14px 'Atkinson Hyperlegible Next', system-ui, sans-serif; transition: background-color 140ms cubic-bezier(0.23,1,0.32,1), transform 140ms cubic-bezier(0.23,1,0.32,1); } .ds-btn:hover { background: #0b4f27; } .ds-btn:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Sun Badge",
+      "kind": "chip",
+      "refersTo": "sun-badge",
+      "description": "Waiting and unread counts.",
+      "html": "<span class=\"ds-sun\">9</span>",
+      "css": ".ds-sun { background: #fcb813; color: #231f20; border-radius: 9999px; padding: 0 8px; font: 700 12px 'Atkinson Hyperlegible Next', system-ui, sans-serif; }"
+    },
+    {
+      "name": "Band Nav",
+      "kind": "nav",
+      "refersTo": "nav-item-active-on-band",
+      "description": "Navigation on the deep-green band.",
+      "html": "<nav class=\"ds-band\"><a class=\"on\">Home</a><a>Users</a></nav>",
+      "css": ".ds-band { background: #0b4f27; padding: 12px; display: flex; flex-direction: column; gap: 2px; width: 220px; } .ds-band a { color: rgba(255,255,255,.8); padding: 8px 10px; border-radius: 7.2px; font: 500 14px 'Atkinson Hyperlegible Next', system-ui, sans-serif; } .ds-band a.on { background: #fff; color: #0b4f27; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sunrise",
+    "overview": "Rising Group's logo is the system: a deep-green band carries the logo, and the yellow sun arc is the one signal that something waits for you. Everything else is warm black on a warm off-white ground, legible at desks and on phones under warehouse glare.",
+    "keyCharacteristics": ["Deep-green band", "Sun means waiting for you", "Action green for actions and done", "Flat bordered panels on a warm ground", "Wide Archivo headings, Atkinson Hyperlegible body, mono reference numbers"],
+    "rules": [
+      { "name": "The One Sun Rule", "body": "Yellow means 'this is waiting for you'. It never decorates.", "section": "colors" },
+      { "name": "The Quarantine Rule", "body": "Colour only where it carries meaning; everything else is ink on warm neutrals.", "section": "colors" },
+      { "name": "The Number-Is-Identity Rule", "body": "Record numbers are set in the mono face.", "section": "typography" },
+      { "name": "The Flat Panel Rule", "body": "Working panels use a border, not a shadow.", "section": "elevation" }
+    ],
+    "dos": ["Do use #0e7a38 for primary actions", "Do use the white knockout logo on the band", "Do set record numbers in mono", "Do confirm risky changes in the AlertDialog"],
+    "donts": ["Don't use yellow except for 'waiting for you'", "Don't put white text on sun or Rising Green", "Don't bring back the HRMS red and green glows", "Don't add eyebrow labels or glyph icons"]
+  }
+}

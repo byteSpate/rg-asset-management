@@ -14,15 +14,7 @@ import { buildCommands } from "@/lib/commands"
 import { visibleNav } from "@/lib/nav"
 import { can } from "@/lib/permissions"
 import { useUiStore } from "@/lib/stores/ui-store"
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value)
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms)
-    return () => clearTimeout(id)
-  }, [value, ms])
-  return v
-}
+import { useDebounced } from "@/lib/use-debounced"
 
 /**
  * ⌘K / Ctrl+K. cmdk inside the Base UI Dialog (not cmdk's own Radix dialog).

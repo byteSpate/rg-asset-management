@@ -12,5 +12,5 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   )
 }
 
-export const FIELD = "h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-export const CARD = "rounded-xl border border-line bg-white"
+export const FIELD = "h-11 w-full md:h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+export const CARD = "rounded-xl border border-line bg-surface"

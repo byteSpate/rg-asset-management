@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Inter, Noto_Sans_Bengali } from "next/font/google";
+import { Archivo, Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
 import "./motion.css";
 import { cn } from "@/lib/utils";
@@ -7,21 +7,15 @@ import { SessionProvider } from "@/lib/auth/session-context";
 import { QueryProvider } from "@/lib/query/query-provider";
 import { Toaster } from "@/components/ui/sonner";
 
-const geistHeading = Geist({subsets:['latin'],variable:'--font-heading'});
+// Sunrise type (direction contract). Archivo at a semi-expanded width echoes the
+// wide caps of GROUP in Rising's logo; Atkinson Hyperlegible Next was drawn for
+// legibility, which matters for non-technical staff reading under warehouse glare;
+// its mono sibling sets reference numbers (REQ-2026-0001, RG-AST-00001).
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-heading", axes: ["wdth"] });
+const atkinson = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-sans" });
+const atkinsonMono = Atkinson_Hyperlegible_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Neither Geist nor Inter carries Bengali glyphs, so without a real face the
+// Neither Atkinson nor Archivo carries Bengali glyphs, so without a real face the
 // browser falls back to whatever the OS has (Nirmala UI, Bangla MN, ...) —
 // three typefaces with three metrics. next/font/google self-hosts this at
 // build time, so it's a local font file, not a runtime request.
@@ -51,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, geistHeading.variable, notoBengali.variable)}
+      className={cn("h-full", "antialiased", "font-sans", atkinson.variable, atkinsonMono.variable, archivo.variable, notoBengali.variable)}
     >
       {/* suppressHydrationWarning sits on <body> and nowhere else, and it is
           not covering for a render bug of ours. Browser extensions mutate

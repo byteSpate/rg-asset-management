@@ -37,7 +37,7 @@ function CheckingSession() {
       aria-live="polite"
       className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-8 px-6"
     >
-      <BrandLogo tone="light" className="text-xl" />
+      <BrandLogo className="h-12" />
       <div className="flex flex-col items-center gap-4">
         <span
           aria-hidden

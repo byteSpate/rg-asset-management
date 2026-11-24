@@ -70,7 +70,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
         <Link
           href="/login"
-          className="flex h-11 w-full items-center justify-center rounded-lg bg-ink text-body font-bold text-white transition-transform hover:bg-ink-strong active:translate-y-px motion-reduce:transition-none"
+          className="flex h-11 w-full items-center justify-center rounded-lg bg-brand-strong text-body font-bold text-surface transition-transform hover:bg-brand-deep active:translate-y-px motion-reduce:transition-none"
         >
           Go to sign in
         </Link>

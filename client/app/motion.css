@@ -3,7 +3,8 @@
  * - Custom ease-out for enter/exit; UI durations ≤ 250 ms.
  * - Buttons press in slightly; popovers grow from their trigger.
  * - The ⌘K command menu has NO open/close animation (used many times a day).
- * - prefers-reduced-motion keeps fades, drops movement.
+ * - prefers-reduced-motion: the one rule for the whole app (below). Colour and
+ *   opacity transitions stay, movement and keyframe animations go.
  */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -14,9 +15,14 @@
   --duration-drawer: 240ms;
 }
 
+/* This file is outside Tailwind's layers, so this rule beats a button's own
+   `transition-*` utility. It therefore lists every property a button changes:
+   the press (transform) and the hover/focus colours, which used to snap. */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {
-  transition: transform var(--duration-press) var(--ease-out);
+  transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-out);
 }
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active {

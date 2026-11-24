@@ -38,15 +38,14 @@ export function PermissionMatrix({ user }: { user: UserDetail }) {
             const locked = user.role === "EMPLOYEE" && NEVER_FOR_EMPLOYEE.includes(key)
             return (
               <tr key={key} className="border-t border-line">
-                <td className="px-4 py-2">{PERMISSION_LABELS[key]}<div className="text-xs text-ink-muted">{key}</div></td>
-                <td className="px-4 py-2">{effective.has(key) ? "✓" : "–"}</td>
+                <td className="px-4 py-2">{PERMISSION_LABELS[key]}{locked && <div className="text-xs text-ink-muted">Employees can never have this.</div>}</td>
+                <td className="px-4 py-2">{effective.has(key) ? <span className="font-medium text-success">Yes</span> : <span className="text-ink-muted">No</span>}</td>
                 <td className="px-4 py-2">
                   <select
                     aria-label={`Change ${PERMISSION_LABELS[key]}`}
-                    className="h-8 rounded-md border border-line bg-white px-2 text-sm disabled:opacity-60"
+                    className="h-11 rounded-md border border-line bg-surface px-2 text-sm disabled:opacity-60 md:h-8"
                     value={current}
                     disabled={save.isPending}
-                    title={locked ? "Employees can never see prices or vendors" : undefined}
                     onChange={(e) => {
                       const v = e.target.value
                       save.mutate({ key, granted: v === "default" ? null : v === "grant" })

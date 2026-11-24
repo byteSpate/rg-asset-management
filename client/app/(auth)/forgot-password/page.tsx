@@ -4,7 +4,7 @@ import { AuthShell } from "../auth-shell"
 import { ForgotPasswordForm } from "./forgot-password-form"
 
 export const metadata: Metadata = {
-  title: "Reset your password | byteSpate",
+  title: "Reset your password | Rising Group Assets",
 }
 
 export default function ForgotPasswordPage() {

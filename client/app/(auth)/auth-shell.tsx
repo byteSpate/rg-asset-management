@@ -34,31 +34,26 @@ export function AuthShell({
         is not decoration: on a shared office machine it is the only thing that
         says which system is being signed into.
       */}
-      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-ink-strong px-6 py-5 text-white md:w-[42%] md:min-w-95 md:p-10">
+      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-brand-deep px-6 py-5 text-white md:w-[42%] md:min-w-95 md:p-10">
         {/*
-          The source logo is a glow on black. Echoing it here in the brand's own
-          red and green keeps the panel from being a flat rectangle without
-          reaching for a stock photograph, which on an internal sign-in screen
-          would be decoration rather than information.
+          Rising's sun, rising from the foot of the band: the logo's own arc
+          at panel scale, crisp and flat like the mark. It is the brand, not
+          decoration standing in for content.
         */}
-        <div
+        <svg
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-[26rem] rounded-full opacity-45 blur-3xl"
-          style={{ background: "radial-gradient(circle, #FE0101 0%, transparent 68%)" }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-28 left-1/3 -z-10 size-72 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, #028805 0%, transparent 70%)" }}
-        />
-
-        <BrandLogo tone="dark" className="self-start text-xl" />
+          viewBox="0 0 200 100"
+          className="pointer-events-none absolute -bottom-px left-1/2 -z-10 hidden w-[130%] -translate-x-1/2 text-sun md:block"
+        >
+          <path d="M8 100a92 92 0 0 1 184 0h-30a62 62 0 0 0-124 0Z" fill="currentColor" />
+        </svg>
+        <BrandLogo onBrand className="h-14 self-start md:h-16" />
 
         <div className="my-auto hidden max-w-105 md:block">
           <Heading level="hero" className="text-stat leading-[1.12]">
-            Every IT item, from request to retirement.
+            Every item, from request to handover.
           </Heading>
-          <p className="mt-4.5 max-w-[46ch] text-body leading-[1.7] text-white/60">
+          <p className="mt-4.5 max-w-[46ch] text-body leading-[1.7] text-white/80">
             Write a requisition, approve it, buy it, check it, hand it over. Rising Group&apos;s
             assets, one place.
           </p>
