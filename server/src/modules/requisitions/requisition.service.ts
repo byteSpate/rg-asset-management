@@ -313,6 +313,9 @@ export async function cancel(id: string, actorId: string, note?: string): Promis
     })
     const released = await tx.asset.updateMany({ where: { reservedForRequisitionId: id }, data: { reservedForRequisitionId: null } })
     if (released.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "RELEASE", changedBy: actorId, after: { released: released.count } })
+    // An unsent PO is cancelled with it; a sent one stays SENT, because the vendor already has it (P2).
+    const unsent = await tx.purchaseOrder.updateMany({ where: { requisitionId: id, status: { in: ["DRAFT", "PENDING_APPROVAL", "APPROVED"] } }, data: { status: "CANCELLED" } })
+    if (unsent.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "CANCEL", changedBy: actorId, note: "Unsent purchase order cancelled" })
     if (mode.own || !after.refNo) return []
     return [await emitNotification(tx, { userIds: [r.requesterId], kind: "REQ_CANCELLED", title: `${after.refNo} was cancelled`, body: mode.reason ?? undefined, link: link(id), entity: "REQUISITION", entityId: id })]
   })
