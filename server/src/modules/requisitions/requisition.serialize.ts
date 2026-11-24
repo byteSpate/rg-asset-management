@@ -1,0 +1,179 @@
+import { dhakaDateKey } from "../../core/clock"
+import type { Access } from "../../core/permissions.service"
+import type { AssetCategory, Department, Requisition, RequisitionStageEntry, Role, User } from "../../generated/prisma/client"
+import { isOpen, ownerMayCancel, publicStatus, type PublicStatus } from "./requisition.machine"
+
+/** Who a queue is, in words (tracking board "With" column). */
+export const HOLDER_LABELS: Record<Role, string> = {
+  EMPLOYEE: "Requester",
+  DEPT_REVIEWER: "Department reviewer",
+  IT_MANAGER: "IT Manager",
+  IT_OFFICER: "IT Officer",
+  PROCUREMENT: "Procurement",
+  STORE: "Store",
+  QC: "QC/QA",
+  FINANCE: "Finance",
+  MANAGEMENT: "Management",
+  SYS_ADMIN: "System Administrator",
+}
+
+export type FullRequisition = Requisition & {
+  requester: Pick<User, "id" | "fullName" | "idCode" | "designation">
+  department: Pick<Department, "id" | "name">
+  category: Pick<AssetCategory, "id" | "name" | "classification">
+  stages: RequisitionStageEntry[]
+}
+
+export interface StageView {
+  stage: string
+  holderRole: Role
+  holderLabel: string
+  holderUserId: string | null
+  enteredAt: string
+  leftAt: string | null
+  exitAction: string | null
+  actorName: string | null
+  note: string | null
+}
+
+export interface Can {
+  edit: boolean
+  submit: boolean
+  deptDecide: boolean
+  itDecide: boolean
+  cancel: boolean
+  /** Cancel needs a reason (any cancel after the IT decision). */
+  cancelNeedsNote: boolean
+}
+
+export interface RequisitionView {
+  id: string
+  refNo: string | null
+  stage: string
+  publicStatus: PublicStatus
+  fulfilment: string | null
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: string
+  neededBy: string | null
+  replacesAssetTag: string | null
+  rejectionReason: string | null
+  letterVersion: number
+  submittedAt: string | null
+  closedAt: string | null
+  createdAt: string
+  requester: { id: string; fullName: string; idCode: string; designation: string | null }
+  department: { id: string; name: string }
+  category: { id: string; name: string; classification: string }
+  stages: StageView[]
+  currentHolderSince: string | null
+  reservedAssets: { id: string; assetTag: string; name: string }[]
+  can: Can
+}
+
+/** The only shape a requester gets once the IT Manager has decided (SRS §4). */
+export interface RequesterView {
+  id: string
+  refNo: string | null
+  category: { name: string }
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: string
+  neededBy: string | null
+  submittedAt: string | null
+  publicStatus: PublicStatus
+  rejectionReason: string | null
+  can: { cancel: false }
+}
+
+const iso = (d: Date | null) => (d ? d.toISOString() : null)
+
+export function mayDeptDecide(access: Access, actorId: string, req: Pick<Requisition, "requesterId" | "departmentId">): boolean {
+  if (actorId === req.requesterId) return false
+  if (access.permissions.has("requisition.dept_review_any")) return true
+  return access.permissions.has("requisition.dept_review") && access.departmentId === req.departmentId
+}
+
+export function canFor(req: Pick<Requisition, "requesterId" | "departmentId" | "stage">, viewerId: string, access: Access): Can {
+  const own = viewerId === req.requesterId
+  const itDecider = access.permissions.has("requisition.it_decide")
+  const ownerCancel = own && ownerMayCancel(req.stage)
+  const managerCancel = itDecider && req.stage !== "DRAFT" && isOpen(req.stage)
+  return {
+    edit: own && req.stage === "DRAFT",
+    submit: own && req.stage === "DRAFT",
+    deptDecide: req.stage === "DEPT_REVIEW" && mayDeptDecide(access, viewerId, req),
+    itDecide: req.stage === "IT_DECISION" && itDecider,
+    cancel: ownerCancel || managerCancel,
+    cancelNeedsNote: !ownerCancel && managerCancel,
+  }
+}
+
+export function toFullView(
+  r: FullRequisition,
+  viewerId: string,
+  access: Access,
+  names: Map<string, string>,
+  reserved: { id: string; assetTag: string; name: string }[]
+): RequisitionView {
+  const open = r.stages.find((s) => s.leftAt === null)
+  return {
+    id: r.id,
+    refNo: r.refNo,
+    stage: r.stage,
+    publicStatus: publicStatus(r.stage),
+    fulfilment: r.fulfilment,
+    quantity: r.quantity,
+    specification: r.specification,
+    purpose: r.purpose,
+    urgency: r.urgency,
+    neededBy: r.neededBy ? dhakaDateKey(r.neededBy) : null,
+    replacesAssetTag: r.replacesAssetTag,
+    rejectionReason: r.rejectionReason,
+    letterVersion: r.letterVersion,
+    submittedAt: iso(r.submittedAt),
+    closedAt: iso(r.closedAt),
+    createdAt: r.createdAt.toISOString(),
+    requester: { id: r.requester.id, fullName: r.requester.fullName, idCode: r.requester.idCode, designation: r.requester.designation },
+    department: { id: r.department.id, name: r.department.name },
+    category: { id: r.category.id, name: r.category.name, classification: r.category.classification },
+    stages: r.stages.map((s) => ({
+      stage: s.stage,
+      holderRole: s.holderRole,
+      holderLabel: s.holderUserId ? (names.get(s.holderUserId) ?? HOLDER_LABELS[s.holderRole]) : HOLDER_LABELS[s.holderRole],
+      holderUserId: s.holderUserId,
+      enteredAt: s.enteredAt.toISOString(),
+      leftAt: iso(s.leftAt),
+      exitAction: s.exitAction,
+      actorName: s.actorId ? (names.get(s.actorId) ?? null) : null,
+      note: s.note,
+    })),
+    currentHolderSince: open ? open.enteredAt.toISOString() : null,
+    reservedAssets: reserved,
+    can: canFor(r, viewerId, access),
+  }
+}
+
+export function toRequesterView(r: FullRequisition): RequesterView {
+  return {
+    id: r.id,
+    refNo: r.refNo,
+    category: { name: r.category.name },
+    quantity: r.quantity,
+    specification: r.specification,
+    purpose: r.purpose,
+    urgency: r.urgency,
+    neededBy: r.neededBy ? dhakaDateKey(r.neededBy) : null,
+    submittedAt: iso(r.submittedAt),
+    publicStatus: publicStatus(r.stage),
+    rejectionReason: r.rejectionReason,
+    can: { cancel: false },
+  }
+}
+
+/** Whole calendar days between two instants, counted on the Dhaka calendar (D-23, D-26). */
+export function calendarDaysBetween(from: Date, to: Date): number {
+  return Math.max(0, Math.round((Date.parse(dhakaDateKey(to)) - Date.parse(dhakaDateKey(from))) / 86_400_000))
+}
