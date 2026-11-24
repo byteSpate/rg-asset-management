@@ -4,7 +4,7 @@
     {
       "name": "api-testdb",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd server && PORT=4100 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx src/index.ts"],
+      "runtimeArgs": ["-c", "cd server && PORT=4100 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx watch src/index.ts"],
       "port": 4100
     },
     {

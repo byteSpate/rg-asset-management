@@ -21,6 +21,14 @@ test("someone holding every key sees every section", () => {
   assert.deepEqual(visibleNav(everything).map((i) => i.label), NAV_ITEMS.map((i) => i.label))
 })
 
+test("Procurement sees Vendors and Purchase orders; an Employee sees neither", () => {
+  const proc = new Set<PermissionKey>(["requisition.create", "quotation.manage", "po.manage", "vendor.view", "price.view"])
+  const labels = visibleNav(proc).map((i) => i.label)
+  assert.ok(labels.includes("Vendors") && labels.includes("Purchase orders"))
+  const emp = visibleNav(employee).map((i) => i.label)
+  assert.ok(!emp.includes("Vendors") && !emp.includes("Purchase orders"))
+})
+
 test("Tracking needs requisition.view_all", () => {
   assert.ok(visibleNav(new Set<PermissionKey>(["requisition.view_all"])).some((i) => i.label === "Tracking"))
 })

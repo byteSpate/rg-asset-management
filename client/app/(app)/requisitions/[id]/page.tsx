@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { Heading } from "@/components/ds/heading"
 import { CancelAction, DecisionPanel } from "@/components/requisitions/decision-panel"
 import { LetterView } from "@/components/requisitions/letter-view"
+import { QuotationsPanel } from "@/components/requisitions/quotations-panel"
 import { fieldErrorFrom, RequisitionForm } from "@/components/requisitions/requisition-form"
 import { StageTimeline } from "@/components/requisitions/stage-timeline"
 import { CARD, PageHeader } from "@/components/shell/page"
@@ -17,7 +18,9 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import { isFullRequisition, type DraftBody, type RequesterRequisition } from "@/lib/api/types"
+import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
+import { can } from "@/lib/permissions"
 import { formatDate } from "@/lib/dates"
 import { itemLabel, PUBLIC_STATUS_LABELS, STAGE_LABELS, statusTone } from "@/lib/requisitions"
 import { cn } from "@/lib/utils"
@@ -41,6 +44,7 @@ export default function RequisitionPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params)
   const token = useToken()
   const qc = useQueryClient()
+  const { permissions } = useSession()
   const q = useQuery({ queryKey: ["requisition", id], queryFn: () => api.requisition(token, id) })
   const [errors, setErrors] = useState({})
   const refresh = () => {
@@ -112,7 +116,8 @@ export default function RequisitionPage({ params }: { params: Promise<{ id: stri
         />
       ) : (
         <div className={cn("grid gap-4", hasSide && "xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start")}>
-          <div className="grid gap-4">
+          <div className="grid min-w-0 gap-4">
+            {r.fulfilment === "PURCHASE" && (r.can.manageQuotes || r.can.approveQuote || can(permissions, "price.view")) && <QuotationsPanel r={r} />}
             <section className={CARD}><LetterView r={r} /></section>
             <section className={CARD} aria-labelledby="trail">
               <Heading level="card" id="trail" className="border-b border-line px-4 py-3">Who has had it</Heading>

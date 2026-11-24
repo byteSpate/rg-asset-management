@@ -119,6 +119,10 @@ export interface RequisitionCan {
   itDecide: boolean
   cancel: boolean
   cancelNeedsNote: boolean
+  manageQuotes: boolean
+  approveQuote: boolean
+  managePo: boolean
+  approvePo: boolean
 }
 
 export interface StageEntry {
@@ -157,6 +161,7 @@ export interface Requisition {
   stages: StageEntry[]
   currentHolderSince: string | null
   reservedAssets: { id: string; assetTag: string; name: string }[]
+  purchaseOrder: { id: string; poNo: string; status: PoStatus } | null
   can: RequisitionCan
 }
 
@@ -214,4 +219,82 @@ export interface DraftBody {
   urgency: "NORMAL" | "URGENT"
   neededBy?: string | null
   replacesAssetTag?: string | null
+}
+
+export interface Vendor {
+  id: string
+  code: string
+  name: string
+  contactPerson: string | null
+  email: string
+  phone: string | null
+  address: string | null
+  tradeLicenseNo: string | null
+  binVat: string | null
+  notes: string | null
+  isActive: boolean
+}
+
+/** Amounts and vendor are absent for people without price.view / vendor.view (D-20). */
+export interface Quotation {
+  id: string
+  requisitionId: string
+  quantity: number
+  deliveryDays: number | null
+  warrantyMonths: number | null
+  validUntil: string | null
+  notes: string | null
+  hasFile: boolean
+  isSelected: boolean
+  selectionNote: string | null
+  createdAt: string
+  unitPrice?: string
+  otherCharges?: string
+  totalPrice?: string
+  vendor?: { id: string; code: string; name: string }
+}
+
+export interface QuotationBody {
+  vendorId: string
+  unitPrice: number
+  quantity: number
+  otherCharges: number
+  deliveryDays?: number | null
+  warrantyMonths?: number | null
+  validUntil?: string | null
+  notes?: string | null
+}
+
+export type PoStatus = "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "SENT" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED"
+
+export interface PurchaseOrder {
+  id: string
+  poNo: string
+  status: PoStatus
+  requisition: { id: string; refNo: string | null; stage: string }
+  vendor: { id: string; code: string; name: string; email: string; address: string | null; contactPerson: string | null }
+  lines: { description: string; quantity: number; unitPrice: string; lineTotal: string }[]
+  subtotal: string
+  otherCharges: string
+  total: string
+  deliveryAddress: string
+  terms: string | null
+  createdAt: string
+  approvedAt: string | null
+  approvedByName: string | null
+  sentAt: string | null
+  sentTo: string | null
+  sendCount: number
+  dispatches: { kind: "SEND" | "RESEND"; to: string; cc: string[]; status: string; sentAt: string; sentByName: string | null; note: string | null }[]
+  can: { edit: boolean; submit: boolean; decide: boolean; retrySend: boolean; resend: boolean; reopenQuotes: boolean }
+}
+
+export interface PoRow {
+  id: string
+  poNo: string
+  status: PoStatus
+  vendorName: string
+  total: string
+  requisitionRef: string | null
+  createdAt: string
 }

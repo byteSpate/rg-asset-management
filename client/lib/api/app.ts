@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { AppNotification, Category, Department, DraftBody, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
+import type { AppNotification, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -37,7 +37,7 @@ export const api = {
   createCategory: (t: T, body: Omit<Category, "id" | "isActive">) => apiFetch<{ category: Category }>("/api/categories", { method: "POST", accessToken: t, body: JSON.stringify(body) }),
   updateCategory: (t: T, id: string, body: Partial<Category>) => apiFetch<{ category: Category }>(`/api/categories/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
 
-  requisitions: (t: T, f: { scope: "mine" | "dept_review" | "it_decision" | "all"; stage?: string; q?: string }) => {
+  requisitions: (t: T, f: { scope: "mine" | "dept_review" | "it_decision" | "buying" | "all"; stage?: string; q?: string }) => {
     const p = new URLSearchParams()
     for (const [k, v] of Object.entries(f)) if (v) p.set(k, String(v))
     return apiFetch<{ requisitions: RequisitionRow[] }>(`/api/requisitions?${p}`, { accessToken: t })
@@ -54,6 +54,38 @@ export const api = {
   availableAssets: (t: T, categoryId: string) =>
     apiFetch<{ assets: { id: string; assetTag: string; name: string; serialNumber: string | null }[] }>(`/api/requisitions/available-assets?categoryId=${encodeURIComponent(categoryId)}`, { accessToken: t }),
   letterPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/requisitions/${id}/letter.pdf`, { accessToken: t })).blob,
+
+  vendors: (t: T, f: { all?: boolean; q?: string } = {}) => {
+    const p = new URLSearchParams()
+    if (f.all) p.set("all", "1")
+    if (f.q) p.set("q", f.q)
+    return apiFetch<{ vendors: Vendor[] }>(`/api/vendors?${p}`, { accessToken: t })
+  },
+  createVendor: (t: T, body: Partial<Vendor>) => apiFetch<{ vendor: Vendor }>("/api/vendors", { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  updateVendor: (t: T, id: string, body: Partial<Vendor>) => apiFetch<{ vendor: Vendor }>(`/api/vendors/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
+
+  quotations: (t: T, requisitionId: string) => apiFetch<{ quotations: Quotation[]; cheapestId: string | null }>(`/api/requisitions/${requisitionId}/quotations`, { accessToken: t }),
+  addQuotation: (t: T, requisitionId: string, body: QuotationBody) =>
+    apiFetch<{ quotation: Quotation }>(`/api/requisitions/${requisitionId}/quotations`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  updateQuotation: (t: T, id: string, body: Partial<QuotationBody>) => apiFetch<{ quotation: Quotation }>(`/api/quotations/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
+  selectQuotation: (t: T, id: string, note: string) => apiFetch<{ quotation: Quotation }>(`/api/quotations/${id}/select`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
+  submitQuotations: (t: T, requisitionId: string) => apiFetch<void>(`/api/requisitions/${requisitionId}/quotations/submit`, { method: "POST", accessToken: t }),
+  quotationDecision: (t: T, requisitionId: string, body: { approve: boolean; note?: string }) =>
+    apiFetch<void>(`/api/requisitions/${requisitionId}/quotation-decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  quotationFileUrl: (t: T, id: string) => apiFetch<{ url: string }>(`/api/quotations/${id}/attachment-url`, { accessToken: t }),
+
+  purchaseOrders: (t: T, status?: string) => apiFetch<{ purchaseOrders: PoRow[] }>(`/api/purchase-orders${status ? `?status=${status}` : ""}`, { accessToken: t }),
+  purchaseOrder: (t: T, id: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}`, { accessToken: t }),
+  updatePurchaseOrder: (t: T, id: string, body: { deliveryAddress?: string; terms?: string | null }) =>
+    apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
+  submitPurchaseOrder: (t: T, id: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/submit`, { method: "POST", accessToken: t }),
+  decidePurchaseOrder: (t: T, id: string, body: { approve: boolean; note?: string }) =>
+    apiFetch<{ purchaseOrder: PurchaseOrder & { sendStatus?: "SENT" | "FAILED" } }>(`/api/purchase-orders/${id}/decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  sendPurchaseOrder: (t: T, id: string) => apiFetch<{ status: "SENT" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/send`, { method: "POST", accessToken: t }),
+  resendPurchaseOrder: (t: T, id: string, note: string) =>
+    apiFetch<{ status: "SENT" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/resend`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
+  reopenQuotations: (t: T, id: string, note: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/reopen-quotes`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
+  purchaseOrderPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/purchase-orders/${id}/pdf`, { accessToken: t })).blob,
 
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),
 }

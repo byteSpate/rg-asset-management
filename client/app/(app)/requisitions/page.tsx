@@ -17,7 +17,7 @@ import { PUBLIC_STATUS_LABELS, STAGE_LABELS } from "@/lib/requisitions"
 import { useDebounced } from "@/lib/use-debounced"
 import { cn } from "@/lib/utils"
 
-type Scope = "mine" | "dept_review" | "it_decision" | "all"
+type Scope = "mine" | "dept_review" | "it_decision" | "buying" | "all"
 
 function status(r: RequisitionRow) {
   return r.stage ? STAGE_LABELS[r.stage] : PUBLIC_STATUS_LABELS[r.publicStatus]
@@ -32,6 +32,7 @@ export default function RequisitionsPage() {
     if (can(permissions, "requisition.create")) t.push({ scope: "mine", label: "Mine" })
     if (can(permissions, "requisition.dept_review", "requisition.dept_review_any")) t.push({ scope: "dept_review", label: "Department check" })
     if (can(permissions, "requisition.it_decide")) t.push({ scope: "it_decision", label: "IT decision" })
+    if (can(permissions, "quotation.manage", "quotation.approve", "po.manage", "po.approve")) t.push({ scope: "buying", label: "Buying" })
     if (can(permissions, "requisition.view_all")) t.push({ scope: "all", label: "All" })
     return t
   }, [permissions])
