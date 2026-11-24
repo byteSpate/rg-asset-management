@@ -32,8 +32,11 @@ export async function main(): Promise<void> {
   const db = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1)
   if (!/_(test|local)$/.test(db)) throw new Error(`Refusing to seed demo data into "${db}". Use a *_test or *_local database.`)
 
+  const deptIds = new Map<string, string>()
   for (const d of [{ code: "IT", name: "Information Technology" }, { code: "HR", name: "Human Resources" }, { code: "SALES", name: "Sales" }]) {
-    await prisma.department.upsert({ where: { code: d.code }, update: {}, create: d })
+    // Reuse a department matching by code or name (test runs may leave one behind).
+    const found = await prisma.department.findFirst({ where: { OR: [{ code: d.code }, { name: { equals: d.name, mode: "insensitive" } }] } })
+    deptIds.set(d.code, (found ?? (await prisma.department.create({ data: d }))).id)
   }
   await ensureDefaultCategories()
   const hr = await prisma.user.findUnique({ where: { email: "hr@rising.test" } })
@@ -41,7 +44,7 @@ export async function main(): Promise<void> {
   const password = generateTemporaryPassword()
   const hash = await hashPassword(password)
   for (const p of PEOPLE) {
-    const dept = await prisma.department.findUniqueOrThrow({ where: { code: p.dept } })
+    const dept = { id: deptIds.get(p.dept)! }
     await prisma.user.upsert({
       where: { email: p.email },
       update: { passwordHash: hash, mustChangePassword: true },
