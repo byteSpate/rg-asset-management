@@ -8,6 +8,7 @@
  */
 import prisma from "../src/config/prisma"
 import { generateTemporaryPassword, hashPassword } from "../src/modules/auth/auth.utils"
+import { ensureDefaultCategories } from "../src/modules/categories/categories.service"
 
 export function parseDepartments(raw: string): { code: string; name: string }[] {
   return raw
@@ -28,6 +29,8 @@ export async function main(): Promise<void> {
     await prisma.department.upsert({ where: { code: d.code }, update: {}, create: d })
   }
   console.log(`departments: ${departments.map((d) => d.code).join(", ")}`)
+  await ensureDefaultCategories()
+  console.log("categories: defaults ensured")
 
   const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@rising.local").trim().toLowerCase()
   const existing = await prisma.user.findUnique({ where: { email } })
