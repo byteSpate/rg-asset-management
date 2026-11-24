@@ -24,6 +24,43 @@ export function registerRequisitionQueues(): void {
     }))
   })
 
+  // P2 buying queues.
+  const BUYING: { stage: "QUOTATION" | "QUOTE_APPROVAL" | "PO_DRAFT" | "PO_APPROVAL"; perm: "quotation.manage" | "quotation.approve" | "po.manage" | "po.approve"; label: string }[] = [
+    { stage: "QUOTATION", perm: "quotation.manage", label: "Get quotations" },
+    { stage: "QUOTE_APPROVAL", perm: "quotation.approve", label: "Approve quotation" },
+    { stage: "PO_DRAFT", perm: "po.manage", label: "Prepare PO" },
+    { stage: "PO_APPROVAL", perm: "po.approve", label: "Approve PO" },
+  ]
+  registerWaitingProvider(async ({ access }) => {
+    const mine = BUYING.filter((b) => access.permissions.has(b.perm))
+    if (mine.length === 0) return []
+    const rows = await prisma.requisition.findMany({
+      where: { stage: { in: mine.map((b) => b.stage) } },
+      include: { category: { select: { name: true } }, department: { select: { name: true } }, stages: { where: { leftAt: null } } },
+    })
+    return rows.map((r) => ({
+      kind: `REQ_${r.stage}`,
+      refNo: r.refNo ?? "",
+      title: `${r.category.name} ×${r.quantity} · ${r.department.name}`,
+      stageLabel: mine.find((b) => b.stage === r.stage)!.label,
+      since: (r.stages[0]?.enteredAt ?? r.updatedAt).toISOString(),
+      href: `/requisitions/${r.id}`,
+    }))
+  })
+
+  registerWaitingProvider(async ({ access }) => {
+    if (!access.permissions.has("po.manage")) return []
+    const failed = await prisma.purchaseOrder.findMany({ where: { status: "APPROVED" }, select: { id: true, poNo: true, approvedAt: true, updatedAt: true } })
+    return failed.map((po) => ({
+      kind: "PO_SEND_FAILED",
+      refNo: po.poNo,
+      title: "The PO email did not go out. Retry sending.",
+      stageLabel: "PO not sent",
+      since: (po.approvedAt ?? po.updatedAt).toISOString(),
+      href: `/purchase-orders/${po.id}`,
+    }))
+  })
+
   registerWaitingProvider(async ({ access }) => {
     if (!access.permissions.has("requisition.it_decide")) return []
     const rows = await prisma.requisition.findMany({

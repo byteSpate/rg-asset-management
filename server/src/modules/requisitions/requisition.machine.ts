@@ -1,7 +1,10 @@
 import type { RequisitionStage, Role, StageExit } from "../../generated/prisma/client"
 
 /** The P1 actions. P2+ add quotation, PO, receiving and handover actions. */
-export type ReqAction = "submit" | "dept_approve" | "dept_reject" | "it_from_store" | "it_purchase" | "it_reject" | "cancel"
+export type ReqAction =
+  | "submit" | "dept_approve" | "dept_reject" | "it_from_store" | "it_purchase" | "it_reject" | "cancel"
+  // P2 buying
+  | "submit_selection" | "quote_approve" | "quote_send_back" | "po_submit" | "po_reopen_quotes" | "po_approve" | "po_send_back"
 
 export interface Transition {
   to: RequisitionStage
@@ -20,6 +23,19 @@ const TABLE: Partial<Record<RequisitionStage, Partial<Record<ReqAction, Transiti
     it_from_store: { to: "AWAITING_HANDOVER", holderRole: "IT_OFFICER", exit: "APPROVED" },
     it_purchase: { to: "QUOTATION", holderRole: "PROCUREMENT", exit: "APPROVED" },
     it_reject: { to: "REJECTED", holderRole: null, exit: "REJECTED" },
+  },
+  QUOTATION: { submit_selection: { to: "QUOTE_APPROVAL", holderRole: "IT_MANAGER", exit: "SUBMITTED" } },
+  QUOTE_APPROVAL: {
+    quote_approve: { to: "PO_DRAFT", holderRole: "PROCUREMENT", exit: "APPROVED" },
+    quote_send_back: { to: "QUOTATION", holderRole: "PROCUREMENT", exit: "SENT_BACK" },
+  },
+  PO_DRAFT: {
+    po_submit: { to: "PO_APPROVAL", holderRole: "IT_MANAGER", exit: "SUBMITTED" },
+    po_reopen_quotes: { to: "QUOTATION", holderRole: "PROCUREMENT", exit: "SENT_BACK" },
+  },
+  PO_APPROVAL: {
+    po_approve: { to: "AWAITING_DELIVERY", holderRole: "STORE", exit: "APPROVED" },
+    po_send_back: { to: "PO_DRAFT", holderRole: "PROCUREMENT", exit: "SENT_BACK" },
   },
 }
 

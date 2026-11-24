@@ -13,6 +13,13 @@ describe("transition", () => {
     ["DRAFT", "cancel", "CANCELLED", null, "CANCELLED"],
     ["QUOTATION", "cancel", "CANCELLED", null, "CANCELLED"],
     ["AWAITING_HANDOVER", "cancel", "CANCELLED", null, "CANCELLED"],
+    ["QUOTATION", "submit_selection", "QUOTE_APPROVAL", "IT_MANAGER", "SUBMITTED"],
+    ["QUOTE_APPROVAL", "quote_approve", "PO_DRAFT", "PROCUREMENT", "APPROVED"],
+    ["QUOTE_APPROVAL", "quote_send_back", "QUOTATION", "PROCUREMENT", "SENT_BACK"],
+    ["PO_DRAFT", "po_submit", "PO_APPROVAL", "IT_MANAGER", "SUBMITTED"],
+    ["PO_DRAFT", "po_reopen_quotes", "QUOTATION", "PROCUREMENT", "SENT_BACK"],
+    ["PO_APPROVAL", "po_approve", "AWAITING_DELIVERY", "STORE", "APPROVED"],
+    ["PO_APPROVAL", "po_send_back", "PO_DRAFT", "PROCUREMENT", "SENT_BACK"],
   ] as const)("%s + %s → %s", (from, action, to, holderRole, exit) => {
     expect(transition(from, action)).toEqual({ to, holderRole, exit })
   })

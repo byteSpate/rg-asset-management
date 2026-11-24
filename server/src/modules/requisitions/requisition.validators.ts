@@ -38,7 +38,7 @@ export const itDecisionSchema = z.object({
 export const cancelSchema = z.object({ note })
 
 export const listQuery = z.object({
-  scope: z.enum(["mine", "dept_review", "it_decision", "all"]).default("mine"),
+  scope: z.enum(["mine", "dept_review", "it_decision", "buying", "all"]).default("mine"),
   stage: z
     .enum(["DRAFT", "DEPT_REVIEW", "IT_DECISION", "QUOTATION", "QUOTE_APPROVAL", "PO_DRAFT", "PO_APPROVAL", "AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER", "CLOSED", "REJECTED", "CANCELLED"])
     .optional(),

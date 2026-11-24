@@ -43,9 +43,9 @@ const include = {
   stages: { orderBy: { enteredAt: "asc" } },
 } satisfies Prisma.RequisitionInclude
 
-const link = (id: string) => `/requisitions/${id}`
+export const link = (id: string) => `/requisitions/${id}`
 
-function requireNote(note: string | undefined, what: string): string {
+export function requireNote(note: string | undefined, what: string): string {
   const n = note?.trim() ?? ""
   if (n.length < 3) throw new AppError(400, `note: Write ${what} (at least 3 characters).`)
   return n
@@ -74,7 +74,8 @@ async function present(id: string, viewerId: string): Promise<RequisitionView | 
   if (level === "none") throw new AppError(404, "Requisition not found")
   if (level === "requester") return toRequesterView(r)
   const reserved = await prisma.asset.findMany({ where: { reservedForRequisitionId: id }, select: { id: true, assetTag: true, name: true }, orderBy: { assetTag: "asc" } })
-  return toFullView(r, viewerId, access, await namesFor(r), reserved)
+  const po = await prisma.purchaseOrder.findFirst({ where: { requisitionId: id, status: { not: "CANCELLED" } }, select: { id: true, poNo: true, status: true } })
+  return toFullView(r, viewerId, access, await namesFor(r), reserved, po)
 }
 
 /**
@@ -82,7 +83,7 @@ async function present(id: string, viewerId: string): Promise<RequisitionView | 
  * close the open entry, open the next one, write the audit row (02-architecture §4).
  * A second concurrent caller waits on the lock, then finds the stage moved on (409).
  */
-async function moveStage(
+export async function moveStage(
   tx: Prisma.TransactionClient,
   id: string,
   action: ReqAction,
@@ -123,7 +124,7 @@ async function moveStage(
   return { before: req, after: updated, now }
 }
 
-async function sendAll(notes: NotificationInput[]): Promise<void> {
+export async function sendAll(notes: NotificationInput[]): Promise<void> {
   for (const n of notes) await sendNotificationEmails(n)
 }
 
@@ -338,7 +339,7 @@ export interface ListRow {
   waitingForMe: boolean
 }
 
-export type ListScope = "mine" | "dept_review" | "it_decision" | "all"
+export type ListScope = "mine" | "dept_review" | "it_decision" | "buying" | "all"
 
 function whereFor(scope: ListScope, viewerId: string, access: Access): Prisma.RequisitionWhereInput {
   const p = access.permissions
@@ -356,6 +357,16 @@ function whereFor(scope: ListScope, viewerId: string, access: Access): Prisma.Re
     case "it_decision":
       if (!p.has("requisition.it_decide")) throw new AppError(403, "Only the IT Manager decides requisitions.")
       return { stage: "IT_DECISION" }
+    case "buying": {
+      // Buying staff: requisitions in the stages they work (P2).
+      const stages: RequisitionStage[] = []
+      if (p.has("quotation.manage")) stages.push("QUOTATION")
+      if (p.has("quotation.approve")) stages.push("QUOTE_APPROVAL")
+      if (p.has("po.manage")) stages.push("PO_DRAFT")
+      if (p.has("po.approve")) stages.push("PO_APPROVAL")
+      if (stages.length === 0) throw new AppError(403, "You don't work on buying.")
+      return { stage: { in: stages } }
+    }
     case "all":
       if (!p.has("requisition.view_all")) throw new AppError(403, "You can't see every requisition.")
       return { stage: { not: "DRAFT" } }
@@ -383,9 +394,14 @@ export async function listRequisitions(viewerId: string, filter: { scope: ListSc
     const level = viewLevel(r, { id: viewerId, departmentId: access.departmentId, permissions: access.permissions })
     const open = r.stages[0]
     const full = level === "full"
+    const p = access.permissions
     const waitingForMe =
       (r.stage === "DEPT_REVIEW" && isMyDeptCheck(access, viewerId, r)) ||
-      (r.stage === "IT_DECISION" && access.permissions.has("requisition.it_decide"))
+      (r.stage === "IT_DECISION" && p.has("requisition.it_decide")) ||
+      (r.stage === "QUOTATION" && p.has("quotation.manage")) ||
+      (r.stage === "QUOTE_APPROVAL" && p.has("quotation.approve")) ||
+      (r.stage === "PO_DRAFT" && p.has("po.manage")) ||
+      (r.stage === "PO_APPROVAL" && p.has("po.approve"))
     return {
       id: r.id, refNo: r.refNo, item: `${r.category.name} ×${r.quantity}`, department: r.department.name, requester: r.requester.fullName,
       stage: full ? r.stage : null, publicStatus: publicStatus(r.stage), urgency: r.urgency,
@@ -395,7 +411,7 @@ export async function listRequisitions(viewerId: string, filter: { scope: ListSc
     }
   })
   // Queues read oldest first (the person acts on what has waited longest).
-  if (filter.scope === "dept_review" || filter.scope === "it_decision") out.sort((a, b) => (a.holderSince ?? "").localeCompare(b.holderSince ?? ""))
+  if (filter.scope === "dept_review" || filter.scope === "it_decision" || filter.scope === "buying") out.sort((a, b) => (a.holderSince ?? "").localeCompare(b.holderSince ?? ""))
   return out
 }
 

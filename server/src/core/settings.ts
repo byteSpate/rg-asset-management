@@ -13,6 +13,7 @@ export const SETTING_SCHEMAS = {
   "tracking.stuckDays": z.int().min(1).max(60),
   "format.assetTagPrefix": z.string().trim().regex(/^[A-Z0-9-]{2,16}$/, "Use 2–16 capital letters, digits or dashes"),
   "format.userCodePrefix": z.string().trim().regex(/^[A-Z0-9-]{2,16}$/, "Use 2–16 capital letters, digits or dashes"),
+  "po.defaultDeliveryAddress": z.string().trim().min(5).max(300),
   // Internal: written by the heartbeat job, never by the Settings screen.
   "jobs.lastHeartbeat": z.string().nullable(),
 } as const
@@ -26,6 +27,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "tracking.stuckDays": 3,
   "format.assetTagPrefix": "RG-AST",
   "format.userCodePrefix": "RG-U",
+  "po.defaultDeliveryAddress": "Rising Group, IT Store, Dhaka",
   "jobs.lastHeartbeat": null,
 }
 

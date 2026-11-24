@@ -26,6 +26,9 @@ export function viewLevel(req: ReqForAccess, viewer: Viewer): ViewLevel {
   if (p.has("requisition.view_all")) return "full"
   if (submitted && p.has("requisition.it_decide")) return "full"
   if (submitted && p.has("requisition.dept_review_any")) return "full"
+  // Buying staff from the quotation stage on (P2).
+  const buying = !["DRAFT", "DEPT_REVIEW", "IT_DECISION"].includes(req.stage)
+  if (buying && (p.has("quotation.manage") || p.has("quotation.approve") || p.has("po.manage") || p.has("po.approve"))) return "full"
   if (submitted && p.has("requisition.dept_review") && viewer.departmentId === req.departmentId && viewer.id !== req.requesterId) return "full"
   if (viewer.id === req.requesterId) return ownerMayCancel(req.stage) ? "full" : "requester"
   return "none"

@@ -44,6 +44,11 @@ export interface Can {
   cancel: boolean
   /** Cancel needs a reason (any cancel after the IT decision). */
   cancelNeedsNote: boolean
+  /** P2 buying */
+  manageQuotes: boolean
+  approveQuote: boolean
+  managePo: boolean
+  approvePo: boolean
 }
 
 export interface RequisitionView {
@@ -69,6 +74,8 @@ export interface RequisitionView {
   stages: StageView[]
   currentHolderSince: string | null
   reservedAssets: { id: string; assetTag: string; name: string }[]
+  /** The open (non-cancelled) PO, by number only; amounts live on the PO screen (price.view). */
+  purchaseOrder: { id: string; poNo: string; status: string } | null
   can: Can
 }
 
@@ -108,6 +115,10 @@ export function canFor(req: Pick<Requisition, "requesterId" | "departmentId" | "
     itDecide: req.stage === "IT_DECISION" && itDecider,
     cancel: ownerCancel || managerCancel,
     cancelNeedsNote: !ownerCancel && managerCancel,
+    manageQuotes: req.stage === "QUOTATION" && access.permissions.has("quotation.manage"),
+    approveQuote: req.stage === "QUOTE_APPROVAL" && access.permissions.has("quotation.approve"),
+    managePo: req.stage === "PO_DRAFT" && access.permissions.has("po.manage"),
+    approvePo: req.stage === "PO_APPROVAL" && access.permissions.has("po.approve"),
   }
 }
 
@@ -116,7 +127,8 @@ export function toFullView(
   viewerId: string,
   access: Access,
   names: Map<string, string>,
-  reserved: { id: string; assetTag: string; name: string }[]
+  reserved: { id: string; assetTag: string; name: string }[],
+  purchaseOrder: { id: string; poNo: string; status: string } | null = null
 ): RequisitionView {
   const open = r.stages.find((s) => s.leftAt === null)
   return {
@@ -152,6 +164,7 @@ export function toFullView(
     })),
     currentHolderSince: open ? open.enteredAt.toISOString() : null,
     reservedAssets: reserved,
+    purchaseOrder,
     can: canFor(r, viewerId, access),
   }
 }

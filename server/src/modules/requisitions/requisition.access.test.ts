@@ -30,6 +30,13 @@ describe("viewLevel", () => {
     expect(viewLevel(req("DRAFT"), viewer("itm", "it", ["requisition.it_decide"]))).toBe("none")
   })
 
+  it("buying staff see requisitions from the quotation stage on, not before", () => {
+    const proc = viewer("proc", "it", ["quotation.manage", "po.manage", "price.view"])
+    expect(viewLevel(req("QUOTATION"), proc)).toBe("full")
+    expect(viewLevel(req("PO_APPROVAL"), proc)).toBe("full")
+    expect(viewLevel(req("IT_DECISION"), proc)).toBe("none")
+  })
+
   it("view_all sees everything, even drafts; anyone else sees nothing", () => {
     expect(viewLevel(req("DRAFT"), viewer("mgmt", "x", ["requisition.view_all"]))).toBe("full")
     expect(viewLevel(req("DEPT_REVIEW"), viewer("qc", "x", ["qc.inspect"]))).toBe("none")
