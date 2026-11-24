@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest"
+
+import type { PermissionKey } from "../../core/permissions"
+import { viewLevel } from "./requisition.access"
+
+const req = (stage: string) => ({ requesterId: "emp", departmentId: "sales", stage: stage as never })
+const viewer = (id: string, departmentId: string, perms: PermissionKey[]) => ({ id, departmentId, permissions: new Set(perms) })
+
+describe("viewLevel", () => {
+  it("the requester sees full detail until the IT decision, then the requester view", () => {
+    const me = viewer("emp", "sales", ["requisition.create"])
+    expect(viewLevel(req("DRAFT"), me)).toBe("full")
+    expect(viewLevel(req("DEPT_REVIEW"), me)).toBe("full")
+    expect(viewLevel(req("IT_DECISION"), me)).toBe("full")
+    expect(viewLevel(req("QUOTATION"), me)).toBe("requester")
+    expect(viewLevel(req("REJECTED"), me)).toBe("requester")
+  })
+
+  it("a department reviewer sees their own department's submitted requisitions only", () => {
+    const same = viewer("rev", "sales", ["requisition.dept_review"])
+    const other = viewer("rev2", "hr", ["requisition.dept_review"])
+    expect(viewLevel(req("DEPT_REVIEW"), same)).toBe("full")
+    expect(viewLevel(req("DRAFT"), same)).toBe("none")
+    expect(viewLevel(req("DEPT_REVIEW"), other)).toBe("none")
+  })
+
+  it("an HR reviewer (any department) and the IT Manager see everything but drafts", () => {
+    expect(viewLevel(req("DEPT_REVIEW"), viewer("hr", "hr", ["requisition.dept_review_any"]))).toBe("full")
+    expect(viewLevel(req("QUOTATION"), viewer("itm", "it", ["requisition.it_decide"]))).toBe("full")
+    expect(viewLevel(req("DRAFT"), viewer("itm", "it", ["requisition.it_decide"]))).toBe("none")
+  })
+
+  it("view_all sees everything, even drafts; anyone else sees nothing", () => {
+    expect(viewLevel(req("DRAFT"), viewer("mgmt", "x", ["requisition.view_all"]))).toBe("full")
+    expect(viewLevel(req("DEPT_REVIEW"), viewer("qc", "x", ["qc.inspect"]))).toBe("none")
+  })
+})
