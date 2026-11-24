@@ -44,6 +44,18 @@ describe("sendMail", () => {
     expect(r.status).toBe("FAILED")
     expect(db.emailDispatch.update).toHaveBeenCalledWith({ where: { id: "disp1" }, data: { status: "FAILED", error: "SMTP down" } })
   })
+  it("live mode passes CC to the transport (PO email copies Procurement)", async () => {
+    Object.assign(env, { MAIL_MODE: "live" })
+    await sendMail({ ...base, kind: "PO", cc: ["proc@rising.test"] })
+    expect(transport.sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "vendor@real.com", cc: ["proc@rising.test"] }))
+  })
+  it("redirect mode drops CC and names it in the subject", async () => {
+    Object.assign(env, { MAIL_MODE: "redirect", MAIL_REDIRECT_TO: "qa@bytespate.test" })
+    await sendMail({ ...base, kind: "PO", cc: ["proc@rising.test"] })
+    const call = (transport.sendMail.mock.calls[0] as unknown[])[0] as Record<string, unknown>
+    expect(call.cc).toBeUndefined()
+    expect(call.subject).toBe("[to: vendor@real.com] [cc: proc@rising.test] PO")
+  })
   it("passes attachments through (the PO PDF later)", async () => {
     Object.assign(env, { MAIL_MODE: "live" })
     await sendMail({ ...base, attachments: [{ filename: "PO.pdf", content: Buffer.from("x"), contentType: "application/pdf" }] })

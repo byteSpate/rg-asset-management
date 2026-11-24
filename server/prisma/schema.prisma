@@ -281,6 +281,8 @@ model Requisition {
   closedAt         DateTime?
   stages           RequisitionStageEntry[]
   reservations     Asset[]          @relation("ReservedFor")
+  quotations       Quotation[]
+  purchaseOrders   PurchaseOrder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -342,4 +344,147 @@ model Asset {
   updatedAt DateTime @updatedAt
 
   @@index([categoryId, lifecycle, reservedForRequisitionId])
+}
+
+// ── BUYING (P2) ───────────────────────────────
+
+// The approved vendor list (SRS §6.3). Never deleted: POs reference it.
+model Vendor {
+  id             String    @id @default(uuid())
+  code           String    @unique // V-0001
+  name           String    @unique
+  contactPerson  String?
+  email          String
+  phone          String?
+  address        String?
+  tradeLicenseNo String?
+  binVat         String?
+  notes          String?
+  isActive       Boolean   @default(true)
+  createdBy      String
+  updatedBy      String?
+  quotations     Quotation[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// One uploaded file, owned by a record; the owner's view rule gates its URL (D-21).
+model Attachment {
+  id         String   @id @default(uuid())
+  ownerType  String
+  ownerId    String
+  kind       String
+  publicId   String   @unique
+  fileName   String
+  bytes      Int
+  format     String
+  uploadedBy String
+  uploadedAt DateTime @default(now())
+
+  @@index([ownerType, ownerId])
+}
+
+model Quotation {
+  id            String      @id @default(uuid())
+  requisitionId String
+  requisition   Requisition @relation(fields: [requisitionId], references: [id])
+  vendorId      String
+  vendor        Vendor      @relation(fields: [vendorId], references: [id])
+  unitPrice     Decimal     @db.Decimal(14, 2)
+  quantity      Int
+  otherCharges  Decimal     @default(0) @db.Decimal(14, 2)
+  totalPrice    Decimal     @db.Decimal(14, 2)
+  deliveryDays  Int?
+  warrantyMonths Int?
+  validUntil    DateTime?
+  notes         String?
+  attachmentId  String?
+  // One selected per requisition: partial unique index "Quotation_one_selected" in SQL.
+  isSelected    Boolean     @default(false)
+  selectionNote String?
+  createdBy     String
+  createdAt     DateTime    @default(now())
+  purchaseOrders PurchaseOrder[]
+
+  @@index([requisitionId])
+}
+
+enum PoStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum PoDispatchKind {
+  SEND
+  RESEND
+}
+
+// Frozen from APPROVED on (trigger "po_frozen"); one non-cancelled PO per
+// requisition (partial unique index "PurchaseOrder_one_open" in SQL).
+model PurchaseOrder {
+  id                 String      @id @default(uuid())
+  poNo               String      @unique // PO-2026-0001
+  requisitionId      String
+  requisition        Requisition @relation(fields: [requisitionId], references: [id])
+  vendorId           String
+  vendor             Vendor      @relation(fields: [vendorId], references: [id])
+  quotationId        String
+  quotation          Quotation   @relation(fields: [quotationId], references: [id])
+  status             PoStatus
+  subtotal           Decimal     @db.Decimal(14, 2)
+  otherCharges       Decimal     @db.Decimal(14, 2)
+  total              Decimal     @db.Decimal(14, 2)
+  deliveryAddress    String
+  terms              String?
+  pdfTemplateVersion Int         @default(1)
+  createdBy          String
+  approvedBy         String?
+  approvedAt         DateTime?
+  sentAt             DateTime?
+  sentTo             String?
+  sendCount          Int         @default(0)
+  lines              PoLine[]
+  dispatches         PoDispatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model PoLine {
+  id          String        @id @default(uuid())
+  poId        String
+  po          PurchaseOrder @relation(fields: [poId], references: [id])
+  categoryId  String
+  description String
+  quantity    Int
+  unitPrice   Decimal       @db.Decimal(14, 2)
+  lineTotal   Decimal       @db.Decimal(14, 2)
+
+  @@index([poId])
+}
+
+// Append-only record of every PO email (D-24): a send is one-shot, a resend is deliberate.
+model PoDispatch {
+  id              String         @id @default(uuid())
+  poId            String
+  po              PurchaseOrder  @relation(fields: [poId], references: [id])
+  to              String
+  cc              String[]
+  kind            PoDispatchKind
+  status          String
+  emailDispatchId String?
+  sentBy          String
+  sentAt          DateTime
+  note            String?
+
+  @@index([poId])
 }

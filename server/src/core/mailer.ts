@@ -11,7 +11,7 @@ import prisma from "../config/prisma"
  * commits (D-31). A failure is recorded and returned, never thrown, so an
  * SMTP outage can't fail or roll back the action that triggered the email.
  */
-export type DispatchKind = "CREDENTIALS" | "PASSWORD_RESET" | "PASSWORD_CHANGED" | "NOTIFICATION"
+export type DispatchKind = "CREDENTIALS" | "PASSWORD_RESET" | "PASSWORD_CHANGED" | "NOTIFICATION" | "PO"
 
 export interface MailAttachment {
   filename: string
@@ -28,6 +28,8 @@ export interface Dispatch {
   entity?: string
   entityId?: string
   attachments?: MailAttachment[]
+  /** Copies (the PO email CCs Procurement, D-24). Dropped in redirect mode and named in the subject instead. */
+  cc?: string[]
 }
 
 export interface SendResult {
@@ -90,7 +92,8 @@ export async function sendMail(d: Dispatch): Promise<SendResult> {
     await getTransporter().sendMail({
       from: env.EMAIL_FROM,
       to: redirectedTo ?? d.to,
-      subject: redirectedTo ? `[to: ${d.to}] ${d.subject}` : d.subject,
+      ...(redirectedTo || !d.cc?.length ? {} : { cc: d.cc }),
+      subject: redirectedTo ? `[to: ${d.to}]${d.cc?.length ? ` [cc: ${d.cc.join(", ")}]` : ""} ${d.subject}` : d.subject,
       text: d.text,
       html: d.html,
       attachments: d.attachments,
