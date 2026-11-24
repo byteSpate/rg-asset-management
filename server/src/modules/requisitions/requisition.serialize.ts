@@ -177,3 +177,52 @@ export function toRequesterView(r: FullRequisition): RequesterView {
 export function calendarDaysBetween(from: Date, to: Date): number {
   return Math.max(0, Math.round((Date.parse(dhakaDateKey(to)) - Date.parse(dhakaDateKey(from))) / 86_400_000))
 }
+
+/** A department check that is this person's to do: their own department, or one routed to HR (D-05). */
+export function isMyDeptCheck(access: Access, viewerId: string, req: Pick<Requisition, "requesterId" | "departmentId" | "deptReviewFallback">): boolean {
+  if (viewerId === req.requesterId) return false
+  if (access.permissions.has("requisition.dept_review") && access.departmentId === req.departmentId) return true
+  return access.permissions.has("requisition.dept_review_any") && req.deptReviewFallback
+}
+
+/** Exactly what the letter prints, nothing more. `names` null = requester-level: no names or notes. */
+export interface LetterSource {
+  refNo: string | null
+  submittedAt: string | null
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: string
+  neededBy: string | null
+  replacesAssetTag: string | null
+  requester: { fullName: string; idCode: string; designation: string | null }
+  department: { name: string }
+  category: { name: string }
+  trail: { step: "DEPT_REVIEW" | "IT_DECISION"; decision: string | null; by: string | null; at: string | null }[]
+}
+
+export function toLetterSource(r: FullRequisition, names: Map<string, string> | null): LetterSource {
+  const step = (stage: "DEPT_REVIEW" | "IT_DECISION") => {
+    const s = r.stages.find((e) => e.stage === stage && e.leftAt)
+    return {
+      step: stage,
+      decision: s?.exitAction ?? null,
+      by: names && s?.actorId ? (names.get(s.actorId) ?? null) : null,
+      at: s?.leftAt ? s.leftAt.toISOString() : null,
+    }
+  }
+  return {
+    refNo: r.refNo,
+    submittedAt: iso(r.submittedAt),
+    quantity: r.quantity,
+    specification: r.specification,
+    purpose: r.purpose,
+    urgency: r.urgency,
+    neededBy: r.neededBy ? dhakaDateKey(r.neededBy) : null,
+    replacesAssetTag: r.replacesAssetTag,
+    requester: { fullName: r.requester.fullName, idCode: r.requester.idCode, designation: r.requester.designation },
+    department: { name: r.department.name },
+    category: { name: r.category.name },
+    trail: [step("DEPT_REVIEW"), step("IT_DECISION")],
+  }
+}

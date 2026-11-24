@@ -5,10 +5,13 @@ import { registerWaitingProvider } from "../dashboard/dashboard.waiting"
 export function registerRequisitionQueues(): void {
   registerWaitingProvider(async ({ userId, access }) => {
     const p = access.permissions
-    const anyDept = p.has("requisition.dept_review_any")
-    if (!anyDept && !p.has("requisition.dept_review")) return []
+    // Own department, plus (for HR) only checks routed to HR because the department had no other reviewer (D-05).
+    const or: { departmentId?: string; deptReviewFallback?: boolean }[] = []
+    if (p.has("requisition.dept_review")) or.push({ departmentId: access.departmentId })
+    if (p.has("requisition.dept_review_any")) or.push({ deptReviewFallback: true })
+    if (or.length === 0) return []
     const rows = await prisma.requisition.findMany({
-      where: { stage: "DEPT_REVIEW", requesterId: { not: userId }, ...(anyDept ? {} : { departmentId: access.departmentId }) },
+      where: { stage: "DEPT_REVIEW", requesterId: { not: userId }, OR: or },
       include: { category: { select: { name: true } }, department: { select: { name: true } }, stages: { where: { leftAt: null } } },
     })
     return rows.map((r) => ({

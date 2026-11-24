@@ -40,3 +40,10 @@ describe("categories", () => {
     expect(all.find((c) => c.code === "CHAIR")).toMatchObject({ classification: "NON_IT", requiresSerial: false })
   })
 })
+
+describe("patch schema (review Important 2)", () => {
+  it("a patch with only isActive does not reset requiresSerial", async () => {
+    const { updateCategorySchema } = await import("./categories.validators")
+    expect(updateCategorySchema.parse({ isActive: false })).toEqual({ isActive: false })
+  })
+})

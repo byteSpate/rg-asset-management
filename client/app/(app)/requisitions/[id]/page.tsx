@@ -19,13 +19,13 @@ import { toastError } from "@/lib/api/errors"
 import { isFullRequisition, type DraftBody, type RequesterRequisition } from "@/lib/api/types"
 import { useToken } from "@/lib/auth/use-token"
 import { formatDate } from "@/lib/dates"
-import { itemLabel, PUBLIC_STATUS_LABELS, STAGE_LABELS } from "@/lib/requisitions"
+import { itemLabel, PUBLIC_STATUS_LABELS, STAGE_LABELS, statusTone } from "@/lib/requisitions"
 import { cn } from "@/lib/utils"
 
 function RequesterStatus({ r }: { r: RequesterRequisition }) {
-  const rejected = r.publicStatus === "REJECTED"
+  const tone = statusTone(r.publicStatus)
   return (
-    <section className={cn("rounded-xl border p-4", rejected ? "border-danger-line bg-danger-tint" : "border-success-line bg-success-tint")}>
+    <section className={cn("rounded-xl border p-4", tone === "danger" && "border-danger-line bg-danger-tint", tone === "success" && "border-success-line bg-success-tint", tone === "neutral" && "border-line bg-surface")}>
       <Heading level="card">{PUBLIC_STATUS_LABELS[r.publicStatus]}</Heading>
       {r.rejectionReason && <p className="mt-1 text-sm text-ink-body">Reason: {r.rejectionReason}</p>}
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[9rem_1fr]">
@@ -73,7 +73,14 @@ export default function RequisitionPage({ params }: { params: Promise<{ id: stri
   if (!isFullRequisition(r)) {
     return (
       <>
-        <PageHeader title={r.refNo ?? "Requisition"} subtitle={itemLabel(r.category.name, r.quantity)} actions={<Button variant="outline" nativeButton={false} render={<Link href="/requisitions" />}>Back</Button>} />
+        <PageHeader
+          title={r.refNo ?? "Requisition"}
+          subtitle={itemLabel(r.category.name, r.quantity)}
+          actions={<>
+            <Button variant="outline" nativeButton={false} render={<Link href="/requisitions" />}>Back</Button>
+            {r.refNo && <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}><RiDownload2Line aria-hidden />Letter PDF</Button>}
+          </>}
+        />
         <RequesterStatus r={r} />
       </>
     )

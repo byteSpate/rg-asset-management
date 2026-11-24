@@ -64,6 +64,21 @@ describe("requisition routes", () => {
     expect(res.headers["content-disposition"]).toContain("REQ-2026-0001.pdf")
   })
 
+  it("an impossible needed-by date is a 400 on neededBy, not a 500 (review Important 3)", async () => {
+    const res = await request(app).post("/api/requisitions").set("Authorization", tok("emp")).send({ ...body, neededBy: "2099-02-30" })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toMatch(/^neededBy/)
+  })
+
+  it("a partial draft patch does not reset urgency (review Important 2)", async () => {
+    const { draftPatchSchema } = await import("./requisition.validators")
+    expect(draftPatchSchema.parse({ specification: "new text" })).toEqual({ specification: "new text" })
+  })
+
+  it("submit needs requisition.create (review: revoked permission)", async () => {
+    expect((await request(app).post("/api/requisitions/r1/submit").set("Authorization", tok("mgmt"))).status).toBe(403)
+  })
+
   it("department decision needs approve as a boolean", async () => {
     const res = await request(app).post("/api/requisitions/r1/dept-decision").set("Authorization", tok("emp")).send({ approve: "yes" })
     expect(res.status).toBe(400)

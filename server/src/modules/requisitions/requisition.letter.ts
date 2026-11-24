@@ -1,17 +1,20 @@
 import { DHAKA_TZ } from "../../core/clock"
 import { escapeHtml as e } from "../../core/pdf"
-import type { RequisitionView } from "./requisition.serialize"
+import type { LetterSource } from "./requisition.serialize"
 
 const longDate = new Intl.DateTimeFormat("en-GB", { timeZone: DHAKA_TZ, day: "numeric", month: "short", year: "numeric" })
 const fmt = (iso: string | null) => (iso ? longDate.format(new Date(iso.length === 10 ? `${iso}T00:00:00+06:00` : iso)) : "—")
 
 /** Letter template version 1 (D-08). A new layout gets a new version; old letters keep theirs. */
-export function renderRequisitionLetter(v: RequisitionView): string {
+export function renderRequisitionLetter(v: LetterSource): string {
   const item = `${v.category.name} ×${v.quantity}`
-  const dept = v.stages.find((s) => s.stage === "DEPT_REVIEW" && s.leftAt)
-  const it = v.stages.find((s) => s.stage === "IT_DECISION" && s.leftAt)
-  const trail = (label: string, s: typeof dept) =>
-    `<tr><td>${label}</td><td>${s ? e(s.actorName ?? "—") : "Pending"}</td><td>${s ? e(s.exitAction === "APPROVED" ? "Approved" : s.exitAction === "REJECTED" ? "Rejected" : (s.exitAction ?? "")) : ""}</td><td>${s ? fmt(s.leftAt) : ""}</td></tr>`
+  const decision = (d: string | null) => (d === "APPROVED" ? "Approved" : d === "REJECTED" ? "Rejected" : d === "CANCELLED" ? "Cancelled" : d ? d : "")
+  const trail = (label: string, t: LetterSource["trail"][number] | undefined) =>
+    t?.at
+      ? `<tr><td>${label}</td><td>${e(t.by ?? "—")}</td><td>${e(decision(t.decision))}</td><td>${fmt(t.at)}</td></tr>`
+      : `<tr><td>${label}</td><td>Pending</td><td></td><td></td></tr>`
+  const dept = v.trail.find((t) => t.step === "DEPT_REVIEW")
+  const it = v.trail.find((t) => t.step === "IT_DECISION")
   return `
 <style>
   .meta{display:flex;justify-content:space-between;margin-bottom:16px}

@@ -1,21 +1,18 @@
 import { describe, expect, it } from "vitest"
 
 import { renderRequisitionLetter } from "./requisition.letter"
-import type { RequisitionView } from "./requisition.serialize"
+import type { LetterSource } from "./requisition.serialize"
 
-const view = (over: Partial<RequisitionView> = {}): RequisitionView => ({
-  id: "r1", refNo: "REQ-2026-0007", stage: "IT_DECISION", publicStatus: "WITH_IT_MANAGER", fulfilment: null,
+const view = (over: Partial<LetterSource> = {}): LetterSource => ({
+  refNo: "REQ-2026-0007", submittedAt: "2026-11-24T04:00:00.000Z",
   quantity: 2, specification: "14 inch laptop, 16 GB RAM", purpose: "Two new sales staff", urgency: "URGENT",
-  neededBy: "2026-12-10", replacesAssetTag: null, rejectionReason: null, letterVersion: 1,
-  submittedAt: "2026-11-24T04:00:00.000Z", closedAt: null, createdAt: "2026-11-24T03:00:00.000Z",
-  requester: { id: "u1", fullName: "Nusrat Jahan", idCode: "RG-1042", designation: "Sales Executive" },
-  department: { id: "d1", name: "Sales" }, category: { id: "c1", name: "Laptop", classification: "IT" },
-  stages: [
-    { stage: "DRAFT", holderRole: "EMPLOYEE", holderLabel: "Nusrat Jahan", holderUserId: "u1", enteredAt: "2026-11-24T03:00:00.000Z", leftAt: "2026-11-24T04:00:00.000Z", exitAction: "SUBMITTED", actorName: "Nusrat Jahan", note: null },
-    { stage: "DEPT_REVIEW", holderRole: "DEPT_REVIEWER", holderLabel: "Department reviewer", holderUserId: null, enteredAt: "2026-11-24T04:00:00.000Z", leftAt: "2026-11-24T06:00:00.000Z", exitAction: "APPROVED", actorName: "Karim Hossain", note: null },
+  neededBy: "2026-12-10", replacesAssetTag: null,
+  requester: { fullName: "Nusrat Jahan", idCode: "RG-1042", designation: "Sales Executive" },
+  department: { name: "Sales" }, category: { name: "Laptop" },
+  trail: [
+    { step: "DEPT_REVIEW", decision: "APPROVED", by: "Karim Hossain", at: "2026-11-24T06:00:00.000Z" },
+    { step: "IT_DECISION", decision: null, by: null, at: null },
   ],
-  currentHolderSince: null, reservedAssets: [],
-  can: { edit: false, submit: false, deptDecide: false, itDecide: false, cancel: false, cancelNeedsNote: false },
   ...over,
 })
 

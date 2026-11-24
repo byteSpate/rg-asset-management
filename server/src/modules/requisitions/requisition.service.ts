@@ -5,7 +5,7 @@ import { nextNumber } from "../../core/ids"
 import { emitNotification, sendNotificationEmails, type NotificationInput } from "../../core/notify"
 import { getAccess, holdersOf, type Access } from "../../core/permissions.service"
 import { getSetting } from "../../core/settings.service"
-import type { Prisma, RequisitionStage, Urgency } from "../../generated/prisma/client"
+import type { Prisma, Requisition, RequisitionStage, Urgency } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { viewLevel } from "./requisition.access"
 import { isOpen, ownerMayCancel, publicStatus, transition, type PublicStatus, type ReqAction } from "./requisition.machine"
@@ -16,6 +16,9 @@ import {
   toFullView,
   toRequesterView,
   type FullRequisition,
+  isMyDeptCheck,
+  type LetterSource,
+  toLetterSource,
   type RequesterView,
   type RequisitionView,
 } from "./requisition.serialize"
@@ -84,11 +87,19 @@ async function moveStage(
   id: string,
   action: ReqAction,
   actorId: string,
-  opts: { note?: string | null; data?: Prisma.RequisitionUpdateInput; audit: AuditAction; holderUserId?: string | null }
+  opts: {
+    note?: string | null
+    data?: Prisma.RequisitionUpdateInput
+    audit: AuditAction
+    holderUserId?: string | null
+    /** Re-checks who may act on the LOCKED row; a check made before the lock can be stale. */
+    guard?: (locked: Requisition) => void
+  }
 ) {
   await tx.$queryRaw`SELECT id FROM "Requisition" WHERE id = ${id} FOR UPDATE`
   const req = await tx.requisition.findUnique({ where: { id } })
   if (!req) throw new AppError(404, "Requisition not found")
+  opts.guard?.(req)
   const t = transition(req.stage, action)
   if (!t) throw new AppError(409, "This requisition has already moved on. Refresh to see where it is now.")
   const now = new Date()
@@ -150,8 +161,9 @@ export async function updateDraft(id: string, actorId: string, patch: DraftPatch
   await ownDraft(id, actorId)
   if (patch.categoryId) await assertActiveCategory(patch.categoryId)
   await prisma.$transaction(async (tx) => {
-    await tx.requisition.update({
-      where: { id },
+    // Conditional on still being this person's DRAFT: a save racing a submit must not change the letter.
+    const changed = await tx.requisition.updateMany({
+      where: { id, requesterId: actorId, stage: "DRAFT" },
       data: {
         ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
         ...(patch.quantity !== undefined ? { quantity: patch.quantity } : {}),
@@ -162,33 +174,34 @@ export async function updateDraft(id: string, actorId: string, patch: DraftPatch
         ...(patch.replacesAssetTag !== undefined ? { replacesAssetTag: patch.replacesAssetTag?.trim() || null } : {}),
       },
     })
+    if (changed.count === 0) throw new AppError(409, "This requisition has been submitted and can no longer be edited.")
     await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "UPDATE", changedBy: actorId })
   })
   return present(id, actorId) as Promise<RequisitionView>
 }
 
 /** Department reviewers for a requisition, never the requester; HR reviewers as the fallback (D-05). */
-async function reviewersFor(departmentId: string, requesterId: string): Promise<string[]> {
+async function reviewersFor(departmentId: string, requesterId: string): Promise<{ ids: string[]; fallback: boolean }> {
   const own = await holdersOf("requisition.dept_review", { departmentId, excludeUserId: requesterId })
-  if (own.length > 0) return own
-  return holdersOf("requisition.dept_review_any", { excludeUserId: requesterId })
+  if (own.length > 0) return { ids: own, fallback: false }
+  return { ids: await holdersOf("requisition.dept_review_any", { excludeUserId: requesterId }), fallback: true }
 }
 
 export async function submit(id: string, actorId: string): Promise<RequisitionView> {
   await ownDraft(id, actorId)
   const me = await prisma.user.findUniqueOrThrow({ where: { id: actorId }, include: { department: true } })
   const reviewers = await reviewersFor(me.departmentId, actorId)
-  if (reviewers.length === 0) {
+  if (reviewers.ids.length === 0) {
     throw new AppError(409, `No one can check requisitions from ${me.department.name} yet. Ask your System Administrator to set up a department reviewer.`)
   }
   const note = await prisma.$transaction(async (tx) => {
     const refNo = await nextNumber(tx, "REQ")
     await moveStage(tx, id, "submit", actorId, {
       audit: "SUBMIT",
-      data: { refNo, submittedAt: new Date(), department: { connect: { id: me.departmentId } } },
+      data: { refNo, submittedAt: new Date(), deptReviewFallback: reviewers.fallback, department: { connect: { id: me.departmentId } } },
     })
     return emitNotification(tx, {
-      userIds: reviewers, kind: "REQ_DEPT_REVIEW", title: `${refNo} needs your department check`,
+      userIds: reviewers.ids, kind: "REQ_DEPT_REVIEW", title: `${refNo} needs your department check`,
       body: `From ${me.fullName}`, link: link(id), entity: "REQUISITION", entityId: id,
     })
   })
@@ -281,17 +294,26 @@ export async function cancel(id: string, actorId: string, note?: string): Promis
   const access = await getAccess(actorId)
   const level = viewLevel(r, { id: actorId, departmentId: access.departmentId, permissions: access.permissions })
   if (level === "none") throw new AppError(404, "Requisition not found")
-  if (!isOpen(r.stage)) throw new AppError(409, "This requisition is already finished.")
-  const own = r.requesterId === actorId && ownerMayCancel(r.stage)
-  const manager = access.permissions.has("requisition.it_decide") && r.stage !== "DRAFT"
-  if (!own && !manager) throw new AppError(403, "After the IT decision, only the IT Manager can cancel this requisition.")
-  const reason = own ? note?.trim() || null : requireNote(note, "the reason for cancelling")
+  const isManager = access.permissions.has("requisition.it_decide")
+  // Decided on the locked row: the stage may have moved while this call waited (review, P1).
+  const decide = (locked: Pick<Requisition, "requesterId" | "stage">) => {
+    if (!isOpen(locked.stage)) throw new AppError(409, "This requisition is already finished.")
+    const own = locked.requesterId === actorId && ownerMayCancel(locked.stage)
+    if (own) return { own: true, reason: note?.trim() || null }
+    if (isManager && locked.stage !== "DRAFT") return { own: false, reason: requireNote(note, "the reason for cancelling") }
+    throw new AppError(403, "After the IT decision, only the IT Manager can cancel this requisition.")
+  }
+  let mode = decide(r)
   const notes = await prisma.$transaction(async (tx) => {
-    const { after } = await moveStage(tx, id, "cancel", actorId, { note: reason, audit: "CANCEL" })
+    const { after } = await moveStage(tx, id, "cancel", actorId, {
+      audit: "CANCEL",
+      guard: (locked) => { mode = decide(locked) },
+      get note() { return mode.reason },
+    })
     const released = await tx.asset.updateMany({ where: { reservedForRequisitionId: id }, data: { reservedForRequisitionId: null } })
     if (released.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "RELEASE", changedBy: actorId, after: { released: released.count } })
-    if (own || !after.refNo) return []
-    return [await emitNotification(tx, { userIds: [r.requesterId], kind: "REQ_CANCELLED", title: `${after.refNo} was cancelled`, body: reason ?? undefined, link: link(id), entity: "REQUISITION", entityId: id })]
+    if (mode.own || !after.refNo) return []
+    return [await emitNotification(tx, { userIds: [r.requesterId], kind: "REQ_CANCELLED", title: `${after.refNo} was cancelled`, body: mode.reason ?? undefined, link: link(id), entity: "REQUISITION", entityId: id })]
   })
   await sendAll(notes)
   return present(id, actorId)
@@ -323,10 +345,14 @@ function whereFor(scope: ListScope, viewerId: string, access: Access): Prisma.Re
   switch (scope) {
     case "mine":
       return { requesterId: viewerId }
-    case "dept_review":
-      if (p.has("requisition.dept_review_any")) return { stage: "DEPT_REVIEW", requesterId: { not: viewerId } }
-      if (p.has("requisition.dept_review")) return { stage: "DEPT_REVIEW", departmentId: access.departmentId, requesterId: { not: viewerId } }
-      throw new AppError(403, "You don't check department requisitions.")
+    case "dept_review": {
+      // Own department, plus (for HR) only the checks that were routed to HR (D-05).
+      const or: Prisma.RequisitionWhereInput[] = []
+      if (p.has("requisition.dept_review")) or.push({ departmentId: access.departmentId })
+      if (p.has("requisition.dept_review_any")) or.push({ deptReviewFallback: true })
+      if (or.length === 0) throw new AppError(403, "You don't check department requisitions.")
+      return { stage: "DEPT_REVIEW", requesterId: { not: viewerId }, OR: or }
+    }
     case "it_decision":
       if (!p.has("requisition.it_decide")) throw new AppError(403, "Only the IT Manager decides requisitions.")
       return { stage: "IT_DECISION" }
@@ -358,7 +384,7 @@ export async function listRequisitions(viewerId: string, filter: { scope: ListSc
     const open = r.stages[0]
     const full = level === "full"
     const waitingForMe =
-      (r.stage === "DEPT_REVIEW" && mayDeptDecide(access, viewerId, r)) ||
+      (r.stage === "DEPT_REVIEW" && isMyDeptCheck(access, viewerId, r)) ||
       (r.stage === "IT_DECISION" && access.permissions.has("requisition.it_decide"))
     return {
       id: r.id, refNo: r.refNo, item: `${r.category.name} ×${r.quantity}`, department: r.department.name, requester: r.requester.fullName,
@@ -416,16 +442,18 @@ export async function availableAssets(categoryId: string) {
   })
 }
 
-/** Used by the letter PDF route. */
-export async function letterSource(id: string, viewerId: string): Promise<RequisitionView> {
-  const v = await present(id, viewerId)
-  if (!v.refNo) throw new AppError(409, "A draft has no letter yet. Submit it first.")
-  if (!("stages" in v)) {
-    // The requester view hides the trail; the letter still needs it.
-    const r = await loadFull(id)
-    return toFullView(r!, viewerId, await getAccess(viewerId), await namesFor(r!), [])
-  }
-  return v
+/**
+ * The letter PDF. A requester-level viewer gets the letter with the trail's
+ * steps and dates but no names or notes (SRS §4): never a full view (review, P1).
+ */
+export async function letterSource(id: string, viewerId: string): Promise<LetterSource> {
+  const r = await loadFull(id)
+  if (!r) throw new AppError(404, "Requisition not found")
+  const access = await getAccess(viewerId)
+  const level = viewLevel(r, { id: viewerId, departmentId: access.departmentId, permissions: access.permissions })
+  if (level === "none") throw new AppError(404, "Requisition not found")
+  if (!r.refNo) throw new AppError(409, "A draft has no letter yet. Submit it first.")
+  return toLetterSource(r, level === "full" ? await namesFor(r) : null)
 }
 
 export { dhakaDateKey }

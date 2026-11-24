@@ -51,3 +51,10 @@ export function itemLabel(name: string, quantity: number): string {
 export function decisionOptions({ available, quantity }: { available: number; quantity: number }) {
   return { fromStore: available >= quantity, purchase: true, reject: true }
 }
+
+/** The colour a requester's status card takes: green only for real progress. */
+export function statusTone(s: PublicStatus): "success" | "danger" | "neutral" {
+  if (s === "PROCESSING" || s === "COMPLETED") return "success"
+  if (s === "REJECTED") return "danger"
+  return "neutral"
+}

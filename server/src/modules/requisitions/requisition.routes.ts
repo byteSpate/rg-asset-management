@@ -79,7 +79,7 @@ router.patch("/:id", requireAuth, requirePermission(), validate({ params: idPara
   }
 })
 
-router.post("/:id/submit", requireAuth, requirePermission(), validate({ params: idParam }), async (req, res, next) => {
+router.post("/:id/submit", requireAuth, requirePermission("requisition.create"), validate({ params: idParam }), async (req, res, next) => {
   try {
     res.json({ requisition: await submit(id(req), me(req)) })
   } catch (err) {

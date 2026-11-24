@@ -3,7 +3,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import prisma from "../../config/prisma"
 import { resetDb } from "../../test/db"
 import { makeDepartment, makeUser } from "../../test/factories"
-import { availableAssets, cancel, createDraft, deptDecide, getRequisition, itDecide, listRequisitions, submit, trackingBoard, updateDraft } from "./requisition.service"
+import { renderRequisitionLetter } from "./requisition.letter"
+import { availableAssets, cancel, createDraft, deptDecide, getRequisition, itDecide, letterSource, listRequisitions, submit, trackingBoard, updateDraft } from "./requisition.service"
 
 beforeEach(resetDb)
 afterAll(() => prisma.$disconnect())
@@ -226,5 +227,87 @@ describe("lists and tracking", () => {
     const rows = await trackingBoard()
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ item: "Laptop ×1", department: "Sales", stage: "DEPT_REVIEW", daysWithHolder: 4, stuck: true })
+  })
+})
+
+describe("review fixes", () => {
+  it("the requester's letter has no reviewer or IT Manager names after the IT decision (Critical 1)", async () => {
+    const w = await world()
+    const id = await submitted(w)
+    await deptDecide(id, w.reviewer.id, { approve: true })
+    await itDecide(id, w.itm.id, { decision: "PURCHASE" })
+    const html = renderRequisitionLetter(await letterSource(id, w.emp.id))
+    expect(html).toContain(w.emp.fullName)
+    expect(html).not.toContain(w.reviewer.fullName)
+    expect(html).not.toContain(w.itm.fullName)
+    const full = renderRequisitionLetter(await letterSource(id, w.itm.id))
+    expect(full).toContain(w.reviewer.fullName)
+  })
+
+  it("a requester's cancel that waited behind the IT decision is refused (Important 1)", async () => {
+    const w = await world()
+    const id = await submitted(w)
+    await deptDecide(id, w.reviewer.id, { approve: true })
+    let cancelling: Promise<unknown> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Requisition" WHERE id = ${id} FOR UPDATE`
+      cancelling = cancel(id, w.emp.id).catch((e) => e)
+      await new Promise((r) => setTimeout(r, 300))
+      const now = new Date()
+      await tx.requisitionStageEntry.updateMany({ where: { requisitionId: id, leftAt: null }, data: { leftAt: now, exitAction: "APPROVED", actorId: w.itm.id } })
+      await tx.requisitionStageEntry.create({ data: { requisitionId: id, stage: "QUOTATION", holderRole: "PROCUREMENT", enteredAt: now } })
+      await tx.requisition.update({ where: { id }, data: { stage: "QUOTATION", fulfilment: "PURCHASE" } })
+    })
+    const result = await cancelling
+    expect(result).toMatchObject({ statusCode: 403 })
+    expect((await prisma.requisition.findUniqueOrThrow({ where: { id } })).stage).toBe("QUOTATION")
+  })
+
+  it("a draft save that waited behind a submit is refused (Important 1)", async () => {
+    const w = await world()
+    const d = await createDraft(w.emp.id, draftInput(w.cat.id))
+    let saving: Promise<unknown> | undefined
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Requisition" WHERE id = ${d.id} FOR UPDATE`
+      saving = updateDraft(d.id, w.emp.id, { quantity: 9 }).catch((e) => e)
+      await new Promise((r) => setTimeout(r, 300))
+      await tx.requisition.update({ where: { id: d.id }, data: { stage: "DEPT_REVIEW", refNo: "REQ-2026-0099" } })
+    })
+    expect(await saving).toMatchObject({ statusCode: 409 })
+    expect((await prisma.requisition.findUniqueOrThrow({ where: { id: d.id } })).quantity).toBe(1)
+  })
+
+  it("HR sees another department's check only when it was routed to HR (Important 4)", async () => {
+    const w = await world()
+    const hrReviewer = await makeUser({ role: "DEPT_REVIEWER", departmentId: w.hr.id })
+    await prisma.userPermission.create({ data: { userId: hrReviewer.id, key: "requisition.dept_review_any", granted: true, updatedBy: "test" } })
+    const normal = await submitted(w) // Sales has Karim, so HR is not asked
+    expect((await listRequisitions(hrReviewer.id, { scope: "dept_review" })).map((r) => r.id)).not.toContain(normal)
+    const routed = await createDraft(w.reviewer.id, draftInput(w.cat.id)) // the only Sales reviewer asks
+    await submit(routed.id, w.reviewer.id)
+    const rows = await listRequisitions(hrReviewer.id, { scope: "dept_review" })
+    expect(rows.map((r) => r.id)).toEqual([routed.id])
+    expect(rows[0]!.waitingForMe).toBe(true)
+  })
+
+  it("two IT decisions at once: one wins, the loser reserves nothing (Review Focus 2)", async () => {
+    const w = await world()
+    const second = await makeUser({ role: "IT_MANAGER", departmentId: w.it.id })
+    const id = await submitted(w)
+    await deptDecide(id, w.reviewer.id, { approve: true })
+    const a = await makeAsset(w.cat.id, "RG-AST-00001")
+    const results = await Promise.allSettled([
+      itDecide(id, w.itm.id, { decision: "FROM_STORE", assetIds: [a.id] }),
+      itDecide(id, second.id, { decision: "PURCHASE" }),
+    ])
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1)
+    expect(await openEntries(id)).toBe(1)
+    const r = await prisma.requisition.findUniqueOrThrow({ where: { id } })
+    expect(await prisma.asset.count({ where: { reservedForRequisitionId: id } })).toBe(r.fulfilment === "FROM_STORE" ? 1 : 0)
+  })
+
+  it("the one-open-entry index exists in the database (Important 5)", async () => {
+    const rows = await prisma.$queryRaw<{ indexname: string }[]>`SELECT indexname FROM pg_indexes WHERE indexname = 'RequisitionStageEntry_one_open'`
+    expect(rows).toHaveLength(1)
   })
 })
