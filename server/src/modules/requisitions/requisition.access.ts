@@ -8,6 +8,7 @@ export interface ReqForAccess {
   requesterId: string
   departmentId: string
   stage: RequisitionStage
+  fulfilment?: "FROM_STORE" | "PURCHASE" | null
 }
 
 export interface Viewer {
@@ -26,9 +27,12 @@ export function viewLevel(req: ReqForAccess, viewer: Viewer): ViewLevel {
   if (p.has("requisition.view_all")) return "full"
   if (submitted && p.has("requisition.it_decide")) return "full"
   if (submitted && p.has("requisition.dept_review_any")) return "full"
-  // Buying staff from the quotation stage on (P2).
-  const buying = !["DRAFT", "DEPT_REVIEW", "IT_DECISION"].includes(req.stage)
-  if (buying && (p.has("quotation.manage") || p.has("quotation.approve") || p.has("po.manage") || p.has("po.approve"))) return "full"
+  // Buying staff: only requisitions the IT Manager sent to buying (P2 review).
+  if (req.fulfilment === "PURCHASE" && (p.has("quotation.manage") || p.has("quotation.approve") || p.has("po.manage") || p.has("po.approve"))) return "full"
+  // Store from delivery on, QC from QC on (P3 roles; Store gets the P2 "delivery expected" link).
+  const AFTER_PO = ["AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER", "CLOSED"]
+  if (req.fulfilment === "PURCHASE" && AFTER_PO.includes(req.stage) && p.has("receiving.manage")) return "full"
+  if (["QC", "AWAITING_HANDOVER", "CLOSED"].includes(req.stage) && p.has("qc.inspect")) return "full"
   if (submitted && p.has("requisition.dept_review") && viewer.departmentId === req.departmentId && viewer.id !== req.requesterId) return "full"
   if (viewer.id === req.requesterId) return ownerMayCancel(req.stage) ? "full" : "requester"
   return "none"

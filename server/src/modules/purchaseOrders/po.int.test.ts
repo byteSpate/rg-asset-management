@@ -57,7 +57,7 @@ describe("purchase orders", () => {
     const w = await atPoDraft()
     await submitPo(w.poId, w.proc.id)
     const r = await decidePo(w.poId, w.itm.id, { approve: true })
-    expect(r.sendStatus).toBe("SENT")
+    expect(r.sendStatus).toBe("LOGGED") // MAIL_MODE=log in tests: recorded, not emailed
     const po = await prisma.purchaseOrder.findUniqueOrThrow({ where: { id: w.poId }, include: { dispatches: true } })
     expect(po).toMatchObject({ status: "SENT", sendCount: 1, sentTo: "sales@star.test" })
     expect(po.dispatches).toHaveLength(1)
@@ -122,6 +122,83 @@ describe("purchase orders", () => {
     await decidePo(b.poId, b.itm.id, { approve: true })
     await cancel(b.reqId, b.itm.id, "Vendor cannot supply")
     expect(await status(b.poId)).toBe("SENT")
+  })
+
+  it("a send whose outcome is unknown blocks a plain retry (Critical 1)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    mail.status = "FAILED"
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    // The email went out but recording it was lost (function killed after SMTP accepted it).
+    await prisma.emailDispatch.create({ data: { to: "sales@star.test", kind: "PO", subject: "PO", status: "SENT", entity: "PO", entityId: w.poId } })
+    mail.status = "SENT"
+    await expect(sendPo(w.poId, w.proc.id, "SEND")).rejects.toMatchObject({ statusCode: 409, message: expect.stringMatching(/unknown/i) })
+    expect(await getPo(w.poId, w.proc.id)).toMatchObject({ sendUnknown: true, can: { retrySend: false } })
+  })
+
+  it("a fresh send claim blocks a second send (Critical 1)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    mail.status = "FAILED"
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    await prisma.purchaseOrder.update({ where: { id: w.poId }, data: { sendClaimedAt: new Date() } })
+    await expect(sendPo(w.poId, w.proc.id, "SEND")).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it("approval still succeeds when making the PDF fails, and records a failed send (Important 2)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    const pdf = await import("../../core/pdf")
+    vi.mocked(pdf.renderPdf).mockRejectedValueOnce(new Error("Chromium missing"))
+    const r = await decidePo(w.poId, w.itm.id, { approve: true })
+    expect(r.sendStatus).toBe("FAILED")
+    expect(await status(w.poId)).toBe("APPROVED")
+    expect(await prisma.poDispatch.count({ where: { poId: w.poId, status: "FAILED" } })).toBe(1)
+  })
+
+  it("notifications carry no amounts or vendor names (Important 3)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    const notes = await prisma.notification.findMany({ where: { kind: { startsWith: "PO_" } } })
+    expect(notes.length).toBeGreaterThan(0)
+    for (const n of notes) expect(`${n.title} ${n.body ?? ""}`).not.toMatch(/৳|Star Tech|125/)
+  })
+
+  it("Store can open the requisition once it awaits delivery (Important 4)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    const { getRequisition } = await import("../requisitions/requisition.service")
+    await expect(getRequisition(w.reqId, w.store.id)).resolves.toMatchObject({ stage: "AWAITING_DELIVERY" })
+  })
+
+  it("a sent PO keeps the vendor details it was sent with (Important 5)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    await prisma.vendor.update({ where: { id: w.star.id }, data: { name: "Star Tech Renamed", email: "new@star.test" } })
+    expect(await getPo(w.poId, w.proc.id)).toMatchObject({ vendor: { name: "Star Tech", email: "sales@star.test" } })
+    await resendPo(w.poId, w.proc.id, "Vendor asked again")
+    expect((await prisma.poDispatch.findFirstOrThrow({ where: { poId: w.poId, kind: "RESEND" } })).to).toBe("sales@star.test")
+  })
+
+  it("cancelling with a sent PO tells Procurement the vendor already has it (Important 10)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    await cancel(w.reqId, w.itm.id, "Vendor cannot supply")
+    const n = await prisma.notification.findFirst({ where: { userId: w.proc.id, kind: "PO_SENT_REQ_CANCELLED" } })
+    expect(n?.title).toMatch(/already sent/i)
+  })
+
+  it("cancelling with an approved but unsent PO cancels it (Review Focus 5)", async () => {
+    const w = await atPoDraft()
+    await submitPo(w.poId, w.proc.id)
+    mail.status = "FAILED"
+    await decidePo(w.poId, w.itm.id, { approve: true })
+    await cancel(w.reqId, w.itm.id, "Not needed")
+    expect(await status(w.poId)).toBe("CANCELLED")
   })
 
   it("only people with price.view may open a PO", async () => {

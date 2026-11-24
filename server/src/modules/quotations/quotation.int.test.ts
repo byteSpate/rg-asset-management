@@ -5,7 +5,7 @@ import { resetDb } from "../../test/db"
 import { buyingWorld } from "../../test/buying"
 import { getRequisition } from "../requisitions/requisition.service"
 import { updateVendor } from "../vendors/vendors.service"
-import { addQuotation, decideQuotation, listQuotations, selectQuotation, submitSelection } from "./quotation.service"
+import { addQuotation, decideQuotation, listQuotations, selectQuotation, submitSelection, updateQuotation } from "./quotation.service"
 
 beforeEach(resetDb)
 afterAll(() => prisma.$disconnect())
@@ -62,6 +62,34 @@ describe("quotations", () => {
     expect(po.total.toFixed(2)).toBe("125500.00")
     expect(po.lines).toHaveLength(1)
     expect((await prisma.requisition.findUniqueOrThrow({ where: { id: w.reqId } })).stage).toBe("PO_DRAFT")
+  })
+
+  it("a chosen quotation can't be edited (Important 6)", async () => {
+    const w = await buyingWorld()
+    const a = await addQuotation(w.reqId, w.proc.id, quote(w.star.id, 100))
+    await selectQuotation(a.id, w.proc.id, "Cheapest")
+    await expect(updateQuotation(a.id, w.proc.id, { unitPrice: 50 })).rejects.toMatchObject({ statusCode: 409 })
+  })
+
+  it("buying notes are hidden from people without price.view (Important 8)", async () => {
+    const w = await buyingWorld()
+    const a = await addQuotation(w.reqId, w.proc.id, { ...quote(w.star.id, 100), notes: "Star Tech beat Ryans by 5,000" })
+    await selectQuotation(a.id, w.proc.id, "Star Tech is 5,000 cheaper")
+    await submitSelection(w.reqId, w.proc.id)
+    await decideQuotation(w.reqId, w.itm.id, { approve: false, note: "Ryans offered 61,000, ask Star Tech again" })
+    const rev = await getRequisition(w.reqId, w.reviewer.id)
+    expect(JSON.stringify(rev)).not.toMatch(/61,000|Star Tech|Ryans/)
+    const full = await listQuotations(w.reqId, w.itm.id)
+    expect(full.quotations[0]).toMatchObject({ notes: "Star Tech beat Ryans by 5,000" })
+  })
+
+  it("buying staff don't see requisitions that never reached buying (Important 9)", async () => {
+    const w = await buyingWorld()
+    const { createDraft, submit, deptDecide } = await import("../requisitions/requisition.service")
+    const d = await createDraft(w.emp.id, { categoryId: w.cat.id, quantity: 1, specification: "monitor arm", purpose: "desk", urgency: "NORMAL" })
+    await submit(d.id, w.emp.id)
+    await deptDecide(d.id, w.reviewer.id, { approve: false, note: "Not needed" })
+    await expect(getRequisition(d.id, w.proc.id)).rejects.toMatchObject({ statusCode: 404 })
   })
 
   it("buying staff can open the requisition; QC cannot (Review Focus 3)", async () => {

@@ -285,6 +285,7 @@ export interface PurchaseOrder {
   sentAt: string | null
   sentTo: string | null
   sendCount: number
+  sendUnknown: boolean
   dispatches: { kind: "SEND" | "RESEND"; to: string; cc: string[]; status: string; sentAt: string; sentByName: string | null; note: string | null }[]
   can: { edit: boolean; submit: boolean; decide: boolean; retrySend: boolean; resend: boolean; reopenQuotes: boolean }
 }

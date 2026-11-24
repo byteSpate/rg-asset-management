@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { PermissionKey } from "../../core/permissions"
 import { viewLevel } from "./requisition.access"
 
-const req = (stage: string) => ({ requesterId: "emp", departmentId: "sales", stage: stage as never })
+const req = (stage: string, fulfilment: "PURCHASE" | "FROM_STORE" | null = "PURCHASE") => ({ requesterId: "emp", departmentId: "sales", stage: stage as never, fulfilment })
 const viewer = (id: string, departmentId: string, perms: PermissionKey[]) => ({ id, departmentId, permissions: new Set(perms) })
 
 describe("viewLevel", () => {
@@ -34,7 +34,8 @@ describe("viewLevel", () => {
     const proc = viewer("proc", "it", ["quotation.manage", "po.manage", "price.view"])
     expect(viewLevel(req("QUOTATION"), proc)).toBe("full")
     expect(viewLevel(req("PO_APPROVAL"), proc)).toBe("full")
-    expect(viewLevel(req("IT_DECISION"), proc)).toBe("none")
+    expect(viewLevel(req("IT_DECISION", null), proc)).toBe("none")
+    expect(viewLevel(req("REJECTED", null), proc)).toBe("none")
   })
 
   it("view_all sees everything, even drafts; anyone else sees nothing", () => {

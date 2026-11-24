@@ -34,3 +34,13 @@ describe("cheapestId", () => {
     expect(cheapestId([])).toBeNull()
   })
 })
+
+describe("validators (Important 7)", () => {
+  it("prices take at most 2 decimals and fit Decimal(14,2)", async () => {
+    const { createQuotationSchema } = await import("./quotation.validators")
+    const base = { vendorId: "v", quantity: 3, otherCharges: 0 }
+    expect(createQuotationSchema.safeParse({ ...base, unitPrice: 100.005 }).success).toBe(false)
+    expect(createQuotationSchema.safeParse({ ...base, unitPrice: 1e11 }).success).toBe(false)
+    expect(createQuotationSchema.safeParse({ ...base, unitPrice: 100.5 }).success).toBe(true)
+  })
+})

@@ -25,7 +25,7 @@ export async function createPoFromQuotation(
       status: "DRAFT",
       subtotal,
       otherCharges: quote.otherCharges,
-      total: quote.totalPrice,
+      total: subtotal.add(quote.otherCharges),
       deliveryAddress: await getSetting("po.defaultDeliveryAddress", tx),
       createdBy: actorId,
       lines: {

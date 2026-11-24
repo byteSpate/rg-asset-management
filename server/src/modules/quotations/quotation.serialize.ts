@@ -33,10 +33,11 @@ export function serializeQuotation(q: QuotationWithVendor, perms: ReadonlySet<Pe
     deliveryDays: q.deliveryDays,
     warrantyMonths: q.warrantyMonths,
     validUntil: q.validUntil ? dhakaDateKey(q.validUntil) : null,
-    notes: q.notes,
+    // Free text often names vendors and prices, so it follows price.view (P2 review).
+    notes: perms.has("price.view") ? q.notes : null,
     hasFile: !!q.attachmentId,
     isSelected: q.isSelected,
-    selectionNote: q.selectionNote,
+    selectionNote: perms.has("price.view") ? q.selectionNote : null,
     createdAt: q.createdAt.toISOString(),
   }
   if (perms.has("price.view")) {

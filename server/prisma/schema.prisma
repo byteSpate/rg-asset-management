@@ -450,6 +450,14 @@ model PurchaseOrder {
   sentAt             DateTime?
   sentTo             String?
   sendCount          Int         @default(0)
+  // Set while an email is in flight (claim → send → record); blocks a second send.
+  sendClaimedAt      DateTime?
+  // Frozen at approval: what was sent is what prints and what a resend uses.
+  vendorName         String?
+  vendorEmail        String?
+  vendorAddress      String?
+  vendorContact      String?
+  approvedByName     String?
   lines              PoLine[]
   dispatches         PoDispatch[]
 

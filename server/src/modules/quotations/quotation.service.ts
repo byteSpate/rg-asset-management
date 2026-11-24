@@ -22,7 +22,7 @@ export interface QuotationInput {
   notes?: string | null
 }
 
-const D = (n: number) => new Prisma.Decimal(n)
+const D = (n: number) => new Prisma.Decimal(n).toDecimalPlaces(2)
 const dateOrNull = (v: string | null | undefined) => (v ? new Date(`${v}T00:00:00+06:00`) : null)
 
 async function requireManager(actorId: string) {
@@ -79,6 +79,7 @@ export async function updateQuotation(id: string, actorId: string, patch: Partia
   await requireManager(actorId)
   const existing = await prisma.quotation.findUnique({ where: { id }, include: { requisition: true } })
   if (!existing) throw new AppError(404, "Quotation not found")
+  if (existing.isSelected) throw new AppError(409, "This quotation is chosen. Choose another one first if it needs changing.")
   const merged: QuotationInput = {
     vendorId: patch.vendorId ?? existing.vendorId,
     unitPrice: patch.unitPrice ?? existing.unitPrice.toNumber(),

@@ -26,6 +26,7 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
   const list = useQuery({ queryKey: ["quotations", r.id], queryFn: () => api.quotations(token, r.id) })
   const vendors = useQuery({ queryKey: ["vendors", "active"], queryFn: () => api.vendors(token), enabled: r.can.manageQuotes })
   const [adding, setAdding] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [f, setF] = useState({ vendorId: "", unitPrice: "", otherCharges: "0", deliveryDays: "", warrantyMonths: "", validUntil: "", notes: "" })
   const [choosing, setChoosing] = useState<string | null>(null)
   const [note, setNote] = useState("")
@@ -35,12 +36,14 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
     void qc.invalidateQueries({ queryKey: ["waiting"] })
   }
   const add = useMutation({
-    mutationFn: () =>
-      api.addQuotation(token, r.id, {
+    mutationFn: () => {
+      const body = {
         vendorId: f.vendorId, unitPrice: Number(f.unitPrice), quantity: r.quantity, otherCharges: Number(f.otherCharges || 0),
         deliveryDays: num(f.deliveryDays), warrantyMonths: num(f.warrantyMonths), validUntil: f.validUntil || null, notes: f.notes || null,
-      }),
-    onSuccess: () => { toast.success("Quotation recorded"); setAdding(false); setF({ vendorId: "", unitPrice: "", otherCharges: "0", deliveryDays: "", warrantyMonths: "", validUntil: "", notes: "" }); refresh() },
+      }
+      return editingId ? api.updateQuotation(token, editingId, body) : api.addQuotation(token, r.id, body)
+    },
+    onSuccess: () => { toast.success(editingId ? "Quotation updated" : "Quotation recorded"); setAdding(false); setEditingId(null); setF({ vendorId: "", unitPrice: "", otherCharges: "0", deliveryDays: "", warrantyMonths: "", validUntil: "", notes: "" }); refresh() },
     onError: toastError,
   })
   const choose = useMutation({
@@ -97,7 +100,14 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
                   <td className="px-4 py-2.5 whitespace-nowrap">{q.warrantyMonths !== null ? `${q.warrantyMonths} months` : "—"}</td>
                   <td className="px-4 py-2.5">{q.validUntil ? formatDate(q.validUntil) : "—"}</td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                    {r.can.manageQuotes && !q.isSelected && <Button size="sm" variant="ghost" onClick={() => { setChoosing(q.id); setNote("") }}>Choose this one</Button>}
+                    {r.can.manageQuotes && !q.isSelected && <>
+                      <Button size="sm" variant="ghost" onClick={() => {
+                        setEditingId(q.id)
+                        setF({ vendorId: q.vendor?.id ?? "", unitPrice: q.unitPrice ?? "", otherCharges: q.otherCharges ?? "0", deliveryDays: q.deliveryDays?.toString() ?? "", warrantyMonths: q.warrantyMonths?.toString() ?? "", validUntil: q.validUntil ?? "", notes: q.notes ?? "" })
+                        setAdding(true)
+                      }}>Edit</Button>
+                      <Button size="sm" variant="ghost" onClick={() => { setChoosing(q.id); setNote("") }}>Choose this one</Button>
+                    </>}
                   </td>
                 </tr>
               ))}
@@ -116,7 +126,7 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
       {r.can.manageQuotes && (
         <div className="grid gap-3 border-t border-line p-4">
           {adding ? (
-            <form className="grid gap-3 md:grid-cols-3" onSubmit={(e) => { e.preventDefault(); add.mutate() }} aria-label="Record a quotation">
+            <form className="grid gap-3 md:grid-cols-3" onSubmit={(e) => { e.preventDefault(); add.mutate() }} aria-label={editingId ? "Edit quotation" : "Record a quotation"}>
               <label className="grid gap-1 text-sm md:col-span-3">Vendor
                 <select required className={FIELD} value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value })}>
                   <option value="" disabled>Pick from the vendor list</option>
@@ -131,11 +141,11 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
               <label className="grid gap-1 text-sm">Valid until<input type="date" className={FIELD} value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></label>
               <label className="grid gap-1 text-sm md:col-span-3">Notes<textarea rows={2} className={TEXTAREA} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
               {f.unitPrice && <p className="text-sm text-ink-body md:col-span-3">Total: <strong className="tabular-nums">{formatBdt(Number(f.unitPrice) * r.quantity + Number(f.otherCharges || 0))}</strong></p>}
-              <div className="flex gap-2 md:col-span-3"><Button type="submit" disabled={add.isPending}>Save quotation</Button><Button type="button" variant="outline" onClick={() => setAdding(false)}>Close</Button></div>
+              <div className="flex gap-2 md:col-span-3"><Button type="submit" disabled={add.isPending}>{editingId ? "Save changes" : "Save quotation"}</Button><Button type="button" variant="outline" onClick={() => { setAdding(false); setEditingId(null) }}>Close</Button></div>
             </form>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setAdding(true)}>Record a quotation</Button>
+              <Button variant="outline" onClick={() => { setEditingId(null); setF({ vendorId: "", unitPrice: "", otherCharges: "0", deliveryDays: "", warrantyMonths: "", validUntil: "", notes: "" }); setAdding(true) }}>Record a quotation</Button>
               <Button disabled={submit.isPending || !quotes.some((q) => q.isSelected)} onClick={() => submit.mutate()}>Send choice for approval</Button>
             </div>
           )}

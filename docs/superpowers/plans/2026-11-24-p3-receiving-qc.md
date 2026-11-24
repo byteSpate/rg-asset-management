@@ -119,7 +119,7 @@
 
 **Files:**
 - `server/prisma/schema.prisma`
-- `server/prisma/migrations/0005_receiving_qc/migration.sql`
+- `server/prisma/migrations/0006_receiving_qc/migration.sql`
 - `server/src/modules/requisitions/requisition.machine.ts` (+ `recompute`, `nextReceivingStage`)
 - tests
 

@@ -83,6 +83,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
     onSuccess: ({ purchaseOrder }) => {
       setConfirmSend(false)
       if (purchaseOrder.sendStatus === "FAILED") toast.error("Approved, but the email did not go out. Use Retry sending.")
+      else if (purchaseOrder.sendStatus === "LOGGED") toast.success("Approved. Email is switched off on this server, so the send was only recorded.")
       else toast.success(`Approved and emailed to ${purchaseOrder.vendor.email}`)
       refresh()
     },
@@ -118,6 +119,12 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
         </>}
       />
 
+      {po.status === "APPROVED" && po.sendUnknown && (
+        <section role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-warning-line bg-warning-tint p-4 text-sm">
+          <RiErrorWarningLine className="size-5 text-warning" aria-hidden />
+          <span className="flex-1 text-ink-body">Send status unknown: an email may already have reached {po.vendor.email}. Check with the vendor before sending again.</span>
+        </section>
+      )}
       {po.can.retrySend && (
         <section role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-danger-line bg-danger-tint p-4 text-sm">
           <RiErrorWarningLine className="size-5 text-danger" aria-hidden />

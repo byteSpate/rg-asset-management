@@ -96,6 +96,7 @@ export interface RequesterView {
 }
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
+const BUYING_STAGES: ReadonlySet<string> = new Set(["QUOTATION", "QUOTE_APPROVAL", "PO_DRAFT", "PO_APPROVAL"])
 
 export function mayDeptDecide(access: Access, actorId: string, req: Pick<Requisition, "requesterId" | "departmentId">): boolean {
   if (actorId === req.requesterId) return false
@@ -160,7 +161,8 @@ export function toFullView(
       leftAt: iso(s.leftAt),
       exitAction: s.exitAction,
       actorName: s.actorId ? (names.get(s.actorId) ?? null) : null,
-      note: s.note,
+      // Buying notes often name vendors and prices (P2 review).
+      note: BUYING_STAGES.has(s.stage) && !access.permissions.has("price.view") ? null : s.note,
     })),
     currentHolderSince: open ? open.enteredAt.toISOString() : null,
     reservedAssets: reserved,

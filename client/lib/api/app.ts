@@ -80,8 +80,8 @@ export const api = {
     apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
   submitPurchaseOrder: (t: T, id: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/submit`, { method: "POST", accessToken: t }),
   decidePurchaseOrder: (t: T, id: string, body: { approve: boolean; note?: string }) =>
-    apiFetch<{ purchaseOrder: PurchaseOrder & { sendStatus?: "SENT" | "FAILED" } }>(`/api/purchase-orders/${id}/decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
-  sendPurchaseOrder: (t: T, id: string) => apiFetch<{ status: "SENT" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/send`, { method: "POST", accessToken: t }),
+    apiFetch<{ purchaseOrder: PurchaseOrder & { sendStatus?: "SENT" | "LOGGED" | "FAILED" } }>(`/api/purchase-orders/${id}/decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  sendPurchaseOrder: (t: T, id: string) => apiFetch<{ status: "SENT" | "LOGGED" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/send`, { method: "POST", accessToken: t }),
   resendPurchaseOrder: (t: T, id: string, note: string) =>
     apiFetch<{ status: "SENT" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/resend`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
   reopenQuotations: (t: T, id: string, note: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/reopen-quotes`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
