@@ -12,7 +12,7 @@ days for one developer working with AI help, and they assume the HRMS code copie
 |---|---|---|---|
 | **P0 Foundation** | Repo, two Vercel projects + preview/staging DB, CI with migrate step, a PDF smoke test on Vercel (Chromium in a function); staff Excel import; auth (login, invite, reset); users with ID Code; departments; roles + permission overrides; settings; audit/events/notifications/mailer; app shell with "Waiting for me" | HRMS infra (Copy/Adapt) | 4–5 |
 | **P1 Requisitions** ✅ built 2026-11-24 (branch `p1-requisitions`) | Form → letter PDF; dept check; IT decision (from store / buy); stage history; employee "processing" view; tracking board; cancel | New + HRMS request guards | 4–5 |
-| **P2 Buying** | Vendor list; quotations + comparison; quote approval; PO draft/PDF/approval; email to vendor, send/resend log | New | 4–5 |
+| **P2 Buying** ✅ built 2026-11-24 (branch `p2-buying`) | Vendor list; quotations + comparison; quote approval; PO draft/PDF/approval; email to vendor, send/resend log | New | 4–5 |
 | **P3 Receiving and QC** | GRN with invoice photo; OCR scan + review; partial deliveries; QC checklist pass/fail; Asset Tag creation; reserve; tag label PDF with QR | New + HRMS media | 4–5 |
 | **P4 Item life** | Handover / acknowledge / return / reassign; item history page; warranty + useful life; leaver auto-return and deactivation guard; retire; corrections (D-28); reminder and stuck jobs | HRMS assignments/status/access (Adapt) | 4–5 |
 | **P5 Reports and go-live tooling** | 8 reports PDF/XLSX; go-live import (users, vendors, existing items with holders); Management digest | HRMS export/import (Copy) | 3 |
@@ -29,6 +29,13 @@ buy / reject), cancel, stage history, "Waiting for me" queues, tracking board, e
 "being processed" view. Deferred to later phases: the letter PDF still uses the text letterhead
 (Rising's letterhead is a go-live item); "from store" only excludes reserved units until P4 adds
 assignments; the "stuck" digest and nudges arrive with the P4 jobs.
+
+**P2 notes (2026-11-24).** Built: vendor list (V-0001), quotations with side-by-side comparison
+(lowest total highlighted), choose + IT Manager approval, PO drafted from the approved quotation
+(PO-2026-0001), PO approval, one-shot email with the PDF to the vendor (Procurement in CC), retry
+after a failed send, recorded resend, reopen quotations. Prices and vendors are left out of API
+responses for anyone without `price.view` / `vendor.view`. A PO is frozen in the database from
+approval on, and its PDF is rendered from that frozen record (template version stored on the PO).
 
 ## 2. Go-live checklist (pilot day 0)
 
