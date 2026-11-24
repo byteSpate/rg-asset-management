@@ -4,13 +4,13 @@
     {
       "name": "api-testdb",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd server && DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx src/index.ts"],
-      "port": 4000
+      "runtimeArgs": ["-c", "cd server && PORT=4100 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx src/index.ts"],
+      "port": 4100
     },
     {
       "name": "web",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd client && API_ORIGIN=http://localhost:4000 npx next dev -p 3100"],
+      "runtimeArgs": ["-c", "cd client && API_ORIGIN=http://localhost:4100 npx next dev -p 3100"],
       "port": 3100
     }
   ]

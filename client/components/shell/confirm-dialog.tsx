@@ -25,6 +25,8 @@ export function ConfirmDialog({
   onConfirm,
   pending = false,
   danger = true,
+  dismissLabel = "Cancel",
+  children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -34,6 +36,10 @@ export function ConfirmDialog({
   onConfirm: () => void
   pending?: boolean
   danger?: boolean
+  /** The button that closes without acting. */
+  dismissLabel?: string
+  /** Extra content inside the dialog, e.g. a required reason field (focus stays inside the dialog). */
+  children?: React.ReactNode
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -42,8 +48,9 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{dismissLabel}</AlertDialogCancel>
           <AlertDialogAction
             variant={danger ? "destructive" : "default"}
             disabled={pending}

@@ -5,7 +5,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { ConfirmDialog } from "@/components/shell/confirm-dialog"
-import { CARD, FIELD, PageHeader } from "@/components/shell/page"
+import { CARD, FIELD, PageHeader, TEXTAREA } from "@/components/shell/page"
 import { LoadError, LoadingRows } from "@/components/shell/states"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
@@ -74,7 +74,7 @@ export default function CategoriesPage() {
         <label className="grid gap-1 text-sm">Warranty (months)<input inputMode="numeric" className={FIELD} value={form.warranty} onChange={(e) => setForm({ ...form, warranty: e.target.value.replace(/\D/g, "") })} /></label>
         <label className="grid gap-1 text-sm md:col-span-2">
           QC checklist (one check per line)
-          <textarea rows={4} className={`${FIELD} h-auto py-2`} value={form.checklist} onChange={(e) => setForm({ ...form, checklist: e.target.value })} />
+          <textarea rows={4} className={TEXTAREA} value={form.checklist} onChange={(e) => setForm({ ...form, checklist: e.target.value })} />
         </label>
         <div className="md:col-span-2"><Button type="submit" disabled={create.isPending}>Add category</Button></div>
       </form>
