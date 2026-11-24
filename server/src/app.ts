@@ -12,6 +12,7 @@ import authRoutes from "./modules/auth/auth.routes"
 import dashboardRoutes from "./modules/dashboard/dashboard.routes"
 import categoryRoutes from "./modules/categories/categories.routes"
 import requisitionRoutes from "./modules/requisitions/requisition.routes"
+import vendorRoutes from "./modules/vendors/vendors.routes"
 import departmentRoutes from "./modules/departments/departments.routes"
 import healthRoutes from "./modules/health/health.routes"
 import jobRoutes from "./modules/jobs/jobs.routes"
@@ -43,6 +44,7 @@ const mounts: [string, Router][] = [
   ["/api/departments", departmentRoutes],
   ["/api/categories", categoryRoutes],
   ["/api/requisitions", requisitionRoutes],
+  ["/api/vendors", vendorRoutes],
   ["/api/notifications", notificationRoutes],
   ["/api/uploads", uploadRoutes],
   ["/api/jobs", jobRoutes],
