@@ -11,7 +11,7 @@ days for one developer working with AI help, and they assume the HRMS code copie
 | Phase | Delivers | Main sources | Est. |
 |---|---|---|---|
 | **P0 Foundation** | Repo, two Vercel projects + preview/staging DB, CI with migrate step, a PDF smoke test on Vercel (Chromium in a function); staff Excel import; auth (login, invite, reset); users with ID Code; departments; roles + permission overrides; settings; audit/events/notifications/mailer; app shell with "Waiting for me" | HRMS infra (Copy/Adapt) | 4–5 |
-| **P1 Requisitions** | Form → letter PDF; dept check; IT decision (from store / buy); stage history; employee "processing" view; tracking board; cancel | New + HRMS request guards | 4–5 |
+| **P1 Requisitions** ✅ built 2026-11-24 (branch `p1-requisitions`) | Form → letter PDF; dept check; IT decision (from store / buy); stage history; employee "processing" view; tracking board; cancel | New + HRMS request guards | 4–5 |
 | **P2 Buying** | Vendor list; quotations + comparison; quote approval; PO draft/PDF/approval; email to vendor, send/resend log | New | 4–5 |
 | **P3 Receiving and QC** | GRN with invoice photo; OCR scan + review; partial deliveries; QC checklist pass/fail; Asset Tag creation; reserve; tag label PDF with QR | New + HRMS media | 4–5 |
 | **P4 Item life** | Handover / acknowledge / return / reassign; item history page; warranty + useful life; leaver auto-return and deactivation guard; retire; corrections (D-28); reminder and stuck jobs | HRMS assignments/status/access (Adapt) | 4–5 |
@@ -22,6 +22,13 @@ Total ≈ **26–31 working days** before pilot day 1. If the date is tight, P5 
 register and tracking) and part of P6 can ship during pilot week 1. P1–P4 can't, because the
 flow has to be complete on day 1. The riskiest part is P3 (OCR accuracy on real
 Rising invoices). Get **10–20 real sample invoices** from Rising in P0, so the scanner can be tested early.
+
+**P1 notes (2026-11-24).** Built: categories (6 defaults), requisition form → REQ number at submit,
+letter on screen and as PDF, department check with HR fallback (D-05), IT decision (from store /
+buy / reject), cancel, stage history, "Waiting for me" queues, tracking board, employee
+"being processed" view. Deferred to later phases: the letter PDF still uses the text letterhead
+(Rising's letterhead is a go-live item); "from store" only excludes reserved units until P4 adds
+assignments; the "stuck" digest and nudges arrive with the P4 jobs.
 
 ## 2. Go-live checklist (pilot day 0)
 
