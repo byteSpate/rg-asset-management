@@ -1,5 +1,5 @@
-import { apiFetch } from "./client"
-import type { AppNotification, Department, Role, UserAccount, UserDetail, WaitingItem } from "./types"
+import { apiFetch, apiFetchBlob } from "./client"
+import type { AppNotification, Category, Department, DraftBody, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -33,6 +33,28 @@ export const api = {
 
   settings: (t: T) => apiFetch<{ settings: Record<string, unknown> }>("/api/settings", { accessToken: t }),
   saveSetting: (t: T, key: string, value: unknown) => apiFetch<void>(`/api/settings/${key}`, { method: "PUT", accessToken: t, body: JSON.stringify({ value }) }),
+  categories: (t: T, all = false) => apiFetch<{ categories: Category[] }>(`/api/categories${all ? "?all=1" : ""}`, { accessToken: t }),
+  createCategory: (t: T, body: Omit<Category, "id" | "isActive">) => apiFetch<{ category: Category }>("/api/categories", { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  updateCategory: (t: T, id: string, body: Partial<Category>) => apiFetch<{ category: Category }>(`/api/categories/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
+
+  requisitions: (t: T, f: { scope: "mine" | "dept_review" | "it_decision" | "all"; stage?: string; q?: string }) => {
+    const p = new URLSearchParams()
+    for (const [k, v] of Object.entries(f)) if (v) p.set(k, String(v))
+    return apiFetch<{ requisitions: RequisitionRow[] }>(`/api/requisitions?${p}`, { accessToken: t })
+  },
+  requisition: (t: T, id: string) => apiFetch<{ requisition: Requisition | RequesterRequisition }>(`/api/requisitions/${id}`, { accessToken: t }),
+  createRequisition: (t: T, body: DraftBody) => apiFetch<{ requisition: Requisition }>("/api/requisitions", { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  updateRequisition: (t: T, id: string, body: Partial<DraftBody>) => apiFetch<{ requisition: Requisition }>(`/api/requisitions/${id}`, { method: "PATCH", accessToken: t, body: JSON.stringify(body) }),
+  submitRequisition: (t: T, id: string) => apiFetch<{ requisition: Requisition }>(`/api/requisitions/${id}/submit`, { method: "POST", accessToken: t }),
+  deptDecision: (t: T, id: string, body: { approve: boolean; note?: string }) => apiFetch<{ requisition: Requisition }>(`/api/requisitions/${id}/dept-decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  itDecision: (t: T, id: string, body: { decision: "FROM_STORE" | "PURCHASE" | "REJECT"; assetIds?: string[]; note?: string }) =>
+    apiFetch<{ requisition: Requisition }>(`/api/requisitions/${id}/it-decision`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  cancelRequisition: (t: T, id: string, note?: string) => apiFetch<{ requisition: Requisition | RequesterRequisition }>(`/api/requisitions/${id}/cancel`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
+  tracking: (t: T) => apiFetch<{ rows: TrackingRow[] }>("/api/requisitions/tracking", { accessToken: t }),
+  availableAssets: (t: T, categoryId: string) =>
+    apiFetch<{ assets: { id: string; assetTag: string; name: string; serialNumber: string | null }[] }>(`/api/requisitions/available-assets?categoryId=${encodeURIComponent(categoryId)}`, { accessToken: t }),
+  letterPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/requisitions/${id}/letter.pdf`, { accessToken: t })).blob,
+
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),
 }
 

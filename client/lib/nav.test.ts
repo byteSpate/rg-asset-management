@@ -8,12 +8,21 @@ import type { PermissionKey } from "./permissions"
 const admin = new Set<PermissionKey>(["user.manage", "settings.manage"])
 const employee = new Set<PermissionKey>(["requisition.create", "requisition.view_own"])
 
-test("visibleNav hides Users, Departments and Settings for an Employee", () => {
-  assert.deepEqual(visibleNav(employee).map((i) => i.label), ["Home", "Notifications"])
+test("an Employee sees Requisitions but not Tracking or the admin sections", () => {
+  assert.deepEqual(visibleNav(employee).map((i) => i.label), ["Home", "Notifications", "Requisitions"])
 })
 
 test("visibleNav shows admin sections to an admin", () => {
-  assert.deepEqual(visibleNav(admin).map((i) => i.label), NAV_ITEMS.map((i) => i.label))
+  assert.deepEqual(visibleNav(admin).map((i) => i.label), ["Home", "Notifications", "Users", "Departments", "Settings"])
+})
+
+test("someone holding every key sees every section", () => {
+  const everything = new Set(NAV_ITEMS.flatMap((i) => i.anyOf))
+  assert.deepEqual(visibleNav(everything).map((i) => i.label), NAV_ITEMS.map((i) => i.label))
+})
+
+test("Tracking needs requisition.view_all", () => {
+  assert.ok(visibleNav(new Set<PermissionKey>(["requisition.view_all"])).some((i) => i.label === "Tracking"))
 })
 
 test("buildCommands includes every visible nav item exactly once under 'Go to'", () => {

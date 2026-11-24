@@ -1,4 +1,4 @@
-import { RiBuilding2Line, RiHome5Line, RiNotification3Line, RiSettings3Line, RiTeamLine, type RemixiconComponentType } from "@remixicon/react"
+import { RiBuilding2Line, RiFileList3Line, RiHome5Line, RiNotification3Line, RiPriceTag3Line, RiRadarLine, RiSettings3Line, RiTeamLine, type RemixiconComponentType } from "@remixicon/react"
 
 import { can, type PermissionKey } from "./permissions"
 
@@ -14,8 +14,16 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: RiHome5Line, anyOf: [] },
   { href: "/notifications", label: "Notifications", icon: RiNotification3Line, anyOf: [] },
+  {
+    href: "/requisitions",
+    label: "Requisitions",
+    icon: RiFileList3Line,
+    anyOf: ["requisition.create", "requisition.view_all", "requisition.dept_review", "requisition.dept_review_any", "requisition.it_decide"],
+  },
+  { href: "/tracking", label: "Tracking", icon: RiRadarLine, anyOf: ["requisition.view_all"] },
   { href: "/admin/users", label: "Users", icon: RiTeamLine, anyOf: ["user.manage"] },
   { href: "/admin/departments", label: "Departments", icon: RiBuilding2Line, anyOf: ["user.manage"] },
+  { href: "/admin/categories", label: "Categories", icon: RiPriceTag3Line, anyOf: ["category.manage"] },
   { href: "/admin/settings", label: "Settings", icon: RiSettings3Line, anyOf: ["settings.manage"] },
 ]
 

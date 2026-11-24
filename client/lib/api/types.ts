@@ -99,3 +99,119 @@ export interface SessionView {
   lastUsedAt: string
   current: boolean
 }
+
+export interface Category {
+  id: string
+  code: string
+  name: string
+  classification: "IT" | "NON_IT"
+  requiresSerial: boolean
+  defaultUsefulLifeMonths: number | null
+  defaultWarrantyMonths: number | null
+  qcChecklist: string[]
+  isActive: boolean
+}
+
+export interface RequisitionCan {
+  edit: boolean
+  submit: boolean
+  deptDecide: boolean
+  itDecide: boolean
+  cancel: boolean
+  cancelNeedsNote: boolean
+}
+
+export interface StageEntry {
+  stage: import("@/lib/requisitions").RequisitionStage
+  holderRole: Role
+  holderLabel: string
+  holderUserId: string | null
+  enteredAt: string
+  leftAt: string | null
+  exitAction: string | null
+  actorName: string | null
+  note: string | null
+}
+
+/** The full view (reviewers, IT Manager, Management, and the requester before the IT decision). */
+export interface Requisition {
+  id: string
+  refNo: string | null
+  stage: import("@/lib/requisitions").RequisitionStage
+  publicStatus: import("@/lib/requisitions").PublicStatus
+  fulfilment: "FROM_STORE" | "PURCHASE" | null
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: "NORMAL" | "URGENT"
+  neededBy: string | null
+  replacesAssetTag: string | null
+  rejectionReason: string | null
+  letterVersion: number
+  submittedAt: string | null
+  closedAt: string | null
+  createdAt: string
+  requester: { id: string; fullName: string; idCode: string; designation: string | null }
+  department: { id: string; name: string }
+  category: { id: string; name: string; classification: string }
+  stages: StageEntry[]
+  currentHolderSince: string | null
+  reservedAssets: { id: string; assetTag: string; name: string }[]
+  can: RequisitionCan
+}
+
+/** What the requester gets after the IT decision: no history, no holders (SRS §4). */
+export interface RequesterRequisition {
+  id: string
+  refNo: string | null
+  category: { name: string }
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: "NORMAL" | "URGENT"
+  neededBy: string | null
+  submittedAt: string | null
+  publicStatus: import("@/lib/requisitions").PublicStatus
+  rejectionReason: string | null
+  can: { cancel: false }
+}
+
+export function isFullRequisition(r: Requisition | RequesterRequisition): r is Requisition {
+  return "stages" in r
+}
+
+export interface RequisitionRow {
+  id: string
+  refNo: string | null
+  item: string
+  department: string
+  requester: string
+  stage: import("@/lib/requisitions").RequisitionStage | null
+  publicStatus: import("@/lib/requisitions").PublicStatus
+  urgency: "NORMAL" | "URGENT"
+  holderSince: string | null
+  daysWithHolder: number | null
+  waitingForMe: boolean
+}
+
+export interface TrackingRow {
+  id: string
+  refNo: string | null
+  item: string
+  department: string
+  stage: import("@/lib/requisitions").RequisitionStage
+  holder: string
+  daysWithHolder: number
+  totalDays: number
+  stuck: boolean
+}
+
+export interface DraftBody {
+  categoryId: string
+  quantity: number
+  specification: string
+  purpose: string
+  urgency: "NORMAL" | "URGENT"
+  neededBy?: string | null
+  replacesAssetTag?: string | null
+}
