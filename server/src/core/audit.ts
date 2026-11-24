@@ -14,7 +14,7 @@
 
 import type { Prisma } from "../generated/prisma/client"
 
-export type AuditEntity = "USER" | "DEPARTMENT" | "USER_PERMISSION" | "SETTING"
+export type AuditEntity = "USER" | "DEPARTMENT" | "USER_PERMISSION" | "SETTING" | "CATEGORY" | "REQUISITION" | "ASSET"
 
 export type AuditAction =
   | "CREATE"
@@ -25,6 +25,12 @@ export type AuditAction =
   | "REVOKE"
   | "CLEAR"
   | "IMPORT"
+  | "SUBMIT"
+  | "APPROVE"
+  | "REJECT"
+  | "CANCEL"
+  | "RESERVE"
+  | "RELEASE"
 
 export interface AuditEntry {
   entity: AuditEntity

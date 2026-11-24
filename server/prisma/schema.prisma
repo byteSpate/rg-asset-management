@@ -31,6 +31,7 @@ model Department {
   name     String  @unique
   isActive Boolean @default(true)
   users    User[]
+  requisitions Requisition[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -61,6 +62,7 @@ model User {
   lastLoginAt        DateTime?
 
   permissionOverrides UserPermission[]
+  requisitions        Requisition[]
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
   notifications       Notification[]
@@ -186,4 +188,152 @@ model RateLimitBucket {
   key         String   @id
   windowStart DateTime
   count       Int
+}
+
+// ── CATALOGUE (P1) ────────────────────────────
+
+enum AssetClassification {
+  IT
+  NON_IT
+}
+
+model AssetCategory {
+  id                      String              @id @default(uuid())
+  code                    String              @unique
+  name                    String              @unique
+  classification          AssetClassification
+  requiresSerial          Boolean             @default(true)
+  defaultUsefulLifeMonths Int?
+  defaultWarrantyMonths   Int?
+  // Category-specific QC checklist (D-25), a JSON array of strings.
+  qcChecklist             Json
+  isActive                Boolean             @default(true)
+  requisitions            Requisition[]
+  assets                  Asset[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── REQUISITIONS (P1) ─────────────────────────
+
+enum Urgency {
+  NORMAL
+  URGENT
+}
+
+enum Fulfilment {
+  FROM_STORE
+  PURCHASE
+}
+
+enum RequisitionStage {
+  DRAFT
+  DEPT_REVIEW
+  IT_DECISION
+  QUOTATION
+  QUOTE_APPROVAL
+  PO_DRAFT
+  PO_APPROVAL
+  AWAITING_DELIVERY
+  QC
+  AWAITING_HANDOVER
+  CLOSED
+  REJECTED
+  CANCELLED
+}
+
+enum StageExit {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  SENT_BACK
+  CANCELLED
+  ADVANCED
+}
+
+model Requisition {
+  id               String           @id @default(uuid())
+  // REQ-2026-0001, assigned at submit; null while DRAFT.
+  refNo            String?          @unique
+  requesterId      String
+  requester        User             @relation(fields: [requesterId], references: [id])
+  // Frozen at submit (the requester's department at that moment).
+  departmentId     String
+  department       Department       @relation(fields: [departmentId], references: [id])
+  categoryId       String
+  category         AssetCategory    @relation(fields: [categoryId], references: [id])
+  quantity         Int
+  specification    String
+  purpose          String
+  urgency          Urgency          @default(NORMAL)
+  neededBy         DateTime?
+  replacesAssetTag String?
+  // Cached copy of the open stage entry; the stage history is the truth (D-04).
+  stage            RequisitionStage
+  fulfilment       Fulfilment?
+  letterVersion    Int              @default(1)
+  rejectionReason  String?
+  submittedAt      DateTime?
+  closedAt         DateTime?
+  stages           RequisitionStageEntry[]
+  reservations     Asset[]          @relation("ReservedFor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requesterId])
+  @@index([stage, departmentId])
+}
+
+// Append-only (SRS §4: who has it, since when). One open row per requisition
+// (partial unique index in SQL); a closed row can never change (trigger).
+model RequisitionStageEntry {
+  id            String           @id @default(uuid())
+  requisitionId String
+  requisition   Requisition      @relation(fields: [requisitionId], references: [id])
+  stage         RequisitionStage
+  holderRole    Role
+  holderUserId  String?
+  enteredAt     DateTime
+  leftAt        DateTime?
+  exitAction    StageExit?
+  actorId       String?
+  note          String?
+
+  @@index([requisitionId, enteredAt])
+  @@index([leftAt, stage])
+}
+
+// ── ASSETS (P1 minimal; P3/P4 extend) ─────────
+
+enum AssetSource {
+  QC_PASSED
+  GO_LIVE_IMPORT
+}
+
+enum AssetLifecycle {
+  ACTIVE
+  RETIRED
+}
+
+model Asset {
+  id                       String         @id @default(uuid())
+  assetTag                 String         @unique
+  categoryId               String
+  category                 AssetCategory  @relation(fields: [categoryId], references: [id])
+  name                     String
+  brand                    String?
+  model                    String?
+  serialNumber             String?        @unique
+  source                   AssetSource
+  lifecycle                AssetLifecycle @default(ACTIVE)
+  location                 String?
+  reservedForRequisitionId String?
+  reservedFor              Requisition?   @relation("ReservedFor", fields: [reservedForRequisitionId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId, lifecycle, reservedForRequisitionId])
 }
