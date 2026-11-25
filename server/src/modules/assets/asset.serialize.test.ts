@@ -10,6 +10,7 @@ const base = {
   receivedUnitId: "u1", vendorId: "v1", vendor: { id: "v1", name: "Star Tech" }, purchaseCost: new Prisma.Decimal(62500), purchaseDate: new Date("2026-11-25T00:00:00+06:00"),
   warrantyMonths: 12, warrantyStart: new Date("2026-11-25T00:00:00+06:00"), warrantyEnd: new Date("2027-11-25T00:00:00+06:00"),
   usefulLifeMonths: 36, usefulLifeConfirmedBy: null, usefulLifeConfirmedAt: null, createdAt: new Date(), updatedAt: new Date(),
+  needsCheck: false, needsRecheck: false, retiredAt: null, retiredBy: null, retirementReason: null,
 }
 const perms = (...k: PermissionKey[]) => new Set<PermissionKey>(k)
 
