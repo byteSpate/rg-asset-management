@@ -1,6 +1,6 @@
 import { can, type PermissionKey } from "./permissions"
 
-export type ReportKey = "register" | "holders" | "ageing" | "warranty" | "useful-life" | "purchases" | "qc"
+export type ReportKey = "register" | "holders" | "ageing" | "warranty" | "useful-life" | "purchases" | "qc" | "pilot"
 export type FilterKey = "status" | "categoryId" | "departmentId" | "days" | "from" | "to"
 
 export interface ReportDef {
@@ -20,6 +20,7 @@ export const REPORTS: ReportDef[] = [
   { key: "useful-life", title: "Useful life ending", description: "Items reaching the end of their useful life.", filters: ["days"], needs: ["report.view"] },
   { key: "purchases", title: "Purchases by vendor", description: "What was ordered from each vendor (BDT).", filters: ["from", "to"], needs: ["report.view", "report.purchase", "price.view"] },
   { key: "qc", title: "QC results by vendor", description: "First-inspection passes and fails.", filters: ["from", "to"], needs: ["report.view"] },
+  { key: "pilot", title: "Pilot measures", description: "How the pilot is doing against its targets.", filters: ["from", "to"], needs: ["report.view"] },
 ]
 
 export function visibleReports(perms: ReadonlySet<PermissionKey>): ReportDef[] {

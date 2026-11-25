@@ -90,3 +90,16 @@ describe("P5 review fixes (reports)", () => {
     expect((await dashboardCharts(w.itm.id)).qcByVendor).toEqual([])
   })
 })
+
+describe("pilot measures (05 §5)", () => {
+  it("OCR field accuracy compares what the scanner read with what was saved; double sends are counted", async () => {
+    const w = await sentWorld(2)
+    await receive(w.poId, w.store.id, { invoiceNo: "INV-9", invoiceDate: "2026-11-20", invoiceTotal: 125000, units: [{ serialNumber: "S1" }, { serialNumber: "S2" }], ocr: { rawText: "x", extracted: { invoiceNo: "INV-9", invoiceDate: "2026-11-21", total: 125000, serials: ["S1", "S9"] }, durationMs: 900 } })
+    const t = await runReport("pilot", {}, w.itm.id, new Date())
+    const byKey = Object.fromEntries(t.rows.map((r) => [r.key, r.value]))
+    // 4 fields: invoice no. right, date wrong, total right, serials half right (scored per serial: 1 of 2).
+    expect(byKey.ocrFields).toBe("3 of 5 (60%)")
+    expect(byKey.untaggedHandovers).toBe(0)
+    expect(byKey.doubleSentPos).toBe(0)
+  })
+})

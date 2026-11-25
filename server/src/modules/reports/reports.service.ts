@@ -41,7 +41,7 @@ export async function firstInspections(gte: Date, lt: Date) {
   return [...first.values()].filter((i) => i.inspectedAt >= gte && i.inspectedAt < lt)
 }
 
-export const REPORT_KEYS = ["register", "holders", "ageing", "warranty", "useful-life", "purchases", "qc"] as const
+export const REPORT_KEYS = ["register", "holders", "ageing", "warranty", "useful-life", "purchases", "qc", "pilot"] as const
 export type ReportKey = (typeof REPORT_KEYS)[number]
 
 export interface ReportFilters {
@@ -201,6 +201,48 @@ async function qc(f: ReportFilters, now: Date): Promise<ReportTable> {
   }
 }
 
+/**
+ * How the pilot is judged (05 §5), from the data itself. OCR accuracy scores each field the scanner
+ * filled (invoice no., date, total, and each serial) against what the Store saved.
+ */
+async function pilot(f: ReportFilters, now: Date): Promise<ReportTable> {
+  const r = range({ from: f.from ?? "2000-01-01", to: f.to }, now)
+  const [submitted, closed, openNow, withHolder, untagged, sends, grns] = await Promise.all([
+    prisma.requisition.count({ where: { submittedAt: { gte: r.gte, lt: r.lt } } }),
+    prisma.requisition.count({ where: { stage: "CLOSED", closedAt: { gte: r.gte, lt: r.lt } } }),
+    prisma.requisition.count({ where: { stage: { notIn: ["DRAFT", "CLOSED", "REJECTED", "CANCELLED"] } } }),
+    prisma.requisition.count({ where: { stage: { notIn: ["DRAFT", "CLOSED", "REJECTED", "CANCELLED"] }, stages: { some: { leftAt: null } } } }),
+    // Rule 6/7: an item handed over must exist as a tagged item that passed QC or came from the go-live import.
+    prisma.assetAssignment.count({ where: { asset: { source: "QC_PASSED", receivedUnit: { is: { status: { not: "PASSED" } } } } } }),
+    prisma.poDispatch.groupBy({ by: ["poId"], where: { kind: "SEND" }, _count: { _all: true } }),
+    prisma.goodsReceipt.findMany({ where: { ocrResultId: { not: null }, receivedAt: { gte: r.gte, lt: r.lt } }, include: { ocrResult: true, units: { select: { serialNumber: true } } } }),
+  ])
+  let right = 0
+  let tried = 0
+  for (const g of grns) {
+    const x = (g.ocrResult!.extracted ?? {}) as { invoiceNo?: string; invoiceDate?: string; total?: number; serials?: string[] }
+    const score = (ok: boolean) => { tried++; if (ok) right++ }
+    if (x.invoiceNo) score(x.invoiceNo.trim().toUpperCase() === (g.invoiceNo ?? "").trim().toUpperCase())
+    if (x.invoiceDate) score(x.invoiceDate === ymd(g.invoiceDate))
+    if (x.total != null) score(g.invoiceTotal != null && Math.abs(Number(g.invoiceTotal) - x.total) < 0.005)
+    const saved = new Set(g.units.map((u) => (u.serialNumber ?? "").trim().toUpperCase()))
+    for (const s of x.serials ?? []) score(saved.has(s.trim().toUpperCase()))
+  }
+  const pct = (a: number, b: number) => (b === 0 ? "—" : `${a} of ${b} (${Math.round((100 * a) / b)}%)`)
+  const rows: Record<string, Cell>[] = [
+    { key: "submitted", measure: "Requisitions submitted in the app", target: "≥ 90% of all requisitions", value: submitted },
+    { key: "closed", measure: "Requisitions completed", target: "—", value: closed },
+    { key: "holderVisible", measure: "Open requisitions with a current holder and days waiting", target: "100%", value: pct(withHolder, openNow) },
+    { key: "untaggedHandovers", measure: "Items handed over without passing QC or without a tag", target: "0", value: untagged },
+    { key: "ocrFields", measure: "Invoice fields the scanner read correctly", target: "≥ 60%", value: pct(right, tried) },
+    { key: "doubleSentPos", measure: "Purchase orders emailed more than once without a deliberate resend", target: "0", value: sends.filter((x) => x._count._all > 1).length },
+  ]
+  return {
+    key: "pilot", title: "Pilot measures", subtitle: `From the data, ${r.words}. "An employee seeing a price" is enforced by the server and checked by the permission sweep.`,
+    columns: [col("measure", "Measure"), col("target", "Target"), col("value", "Now")], rows,
+  }
+}
+
 const NEEDS: Partial<Record<ReportKey, PermissionKey[]>> = { purchases: ["report.purchase", "price.view"] }
 
 /** Any report, shaped for the viewer (D-20). report.view for all; purchases also needs report.purchase and price.view. */
@@ -216,5 +258,6 @@ export async function runReport(key: ReportKey, f: ReportFilters, viewerId: stri
     case "useful-life": return usefulLife(f, now)
     case "purchases": return purchases(f, now)
     case "qc": return qc(f, now)
+    case "pilot": return pilot(f, now)
   }
 }
