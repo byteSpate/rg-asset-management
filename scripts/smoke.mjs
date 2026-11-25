@@ -20,7 +20,7 @@ if (!PASSWORD || !CHROME) {
   console.error("Set SMOKE_PASSWORD and CHROME_EXECUTABLE_PATH.")
   process.exit(2)
 }
-const ROLES = ["employee", "reviewer", "itmanager", "itofficer", "procurement", "store", "qc", "management", "admin"]
+const ROLES = ["employee", "reviewer", "hr", "itmanager", "itofficer", "procurement", "store", "qc", "management", "admin"]
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] })
 const failures = []
@@ -33,7 +33,7 @@ try {
     page.on("console", (m) => { if (m.type() === "error" && !/status of 401/.test(m.text())) problems.push(`console: ${m.text().slice(0, 200)}`) })
     page.on("response", (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`) })
     await page.goto(`${BASE}/login`, { waitUntil: "networkidle2" })
-    await page.type('input[type="email"]', `${role}@rising.test`)
+    await page.type('input[type="email"]', `demo@${role}.com`)
     await page.type('input[type="password"]', PASSWORD)
     await Promise.all([page.waitForNavigation({ waitUntil: "networkidle2" }), page.keyboard.press("Enter")])
     const links = await page.$$eval("nav a[href^='/']", (as) => [...new Set(as.map((a) => a.getAttribute("href")))])

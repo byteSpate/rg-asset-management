@@ -23,9 +23,9 @@ export async function main(): Promise<void> {
   const db = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1)
   if (!/_(test|local)$/.test(db)) throw new Error(`Refusing to add demo activity to "${db}". Use a *_test or *_local database.`)
   if (process.env.DEMO_PASSWORD) {
-    await prisma.user.updateMany({ where: { email: { endsWith: "@rising.test" } }, data: { passwordHash: await hashPassword(process.env.DEMO_PASSWORD), mustChangePassword: false } })
+    await prisma.user.updateMany({ where: { email: { startsWith: "demo@" } }, data: { passwordHash: await hashPassword(process.env.DEMO_PASSWORD), mustChangePassword: false } })
   }
-  const u = (e: string) => prisma.user.findUniqueOrThrow({ where: { email: `${e}@rising.test` } })
+  const u = (e: string) => prisma.user.findUniqueOrThrow({ where: { email: `demo@${e}.com` } })
   const [emp, rev, itm, ito, proc, store, qc] = await Promise.all(["employee", "reviewer", "itmanager", "itofficer", "procurement", "store", "qc"].map(u))
   const laptop = await prisma.assetCategory.findFirstOrThrow({ where: { code: "LAPTOP" } })
   const monitor = await prisma.assetCategory.findFirstOrThrow({ where: { code: "MONITOR" } })
