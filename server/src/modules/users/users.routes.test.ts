@@ -2,6 +2,7 @@ import request from "supertest"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("./users.service", () => ({
+  registerDeactivationHook: vi.fn(),
   listUsers: vi.fn(async () => []),
   createUser: vi.fn(async () => ({ id: "n1" })),
   getUser: vi.fn(),
