@@ -5,6 +5,8 @@ export type ReqAction =
   | "submit" | "dept_approve" | "dept_reject" | "it_from_store" | "it_purchase" | "it_reject" | "cancel"
   // P2 buying
   | "submit_selection" | "quote_approve" | "quote_send_back" | "po_submit" | "po_reopen_quotes" | "po_approve" | "po_send_back"
+  // P4 item life
+  | "handover_complete"
 
 export interface Transition {
   to: RequisitionStage
@@ -37,6 +39,7 @@ const TABLE: Partial<Record<RequisitionStage, Partial<Record<ReqAction, Transiti
     po_approve: { to: "AWAITING_DELIVERY", holderRole: "STORE", exit: "APPROVED" },
     po_send_back: { to: "PO_DRAFT", holderRole: "PROCUREMENT", exit: "SENT_BACK" },
   },
+  AWAITING_HANDOVER: { handover_complete: { to: "CLOSED", holderRole: null, exit: "ADVANCED" } },
 }
 
 const END_STAGES: ReadonlySet<RequisitionStage> = new Set(["CLOSED", "REJECTED", "CANCELLED"])

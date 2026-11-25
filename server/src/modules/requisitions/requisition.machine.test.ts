@@ -76,3 +76,11 @@ describe("receiving stage recompute (02 §4)", () => {
     expect(recomputeTransition("QC", "CLOSED" as never)).toBeNull()
   })
 })
+
+describe("handover_complete", () => {
+  it("closes a requisition from awaiting handover only", () => {
+    expect(transition("AWAITING_HANDOVER", "handover_complete")).toEqual({ to: "CLOSED", holderRole: null, exit: "ADVANCED" })
+    expect(transition("QC", "handover_complete")).toBeNull()
+    expect(publicStatus("CLOSED")).toBe("COMPLETED")
+  })
+})

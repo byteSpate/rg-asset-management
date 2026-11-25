@@ -66,6 +66,7 @@ model User {
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
   notifications       Notification[]
+  assignments         AssetAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -326,25 +327,25 @@ enum AssetLifecycle {
 }
 
 model Asset {
-  id                       String         @id @default(uuid())
-  assetTag                 String         @unique
+  id                       String            @id @default(uuid())
+  assetTag                 String            @unique
   categoryId               String
-  category                 AssetCategory  @relation(fields: [categoryId], references: [id])
+  category                 AssetCategory     @relation(fields: [categoryId], references: [id])
   name                     String
   brand                    String?
   model                    String?
-  serialNumber             String?        @unique
+  serialNumber             String?           @unique
   source                   AssetSource
-  lifecycle                AssetLifecycle @default(ACTIVE)
+  lifecycle                AssetLifecycle    @default(ACTIVE)
   location                 String?
   reservedForRequisitionId String?
-  reservedFor              Requisition?   @relation("ReservedFor", fields: [reservedForRequisitionId], references: [id])
+  reservedFor              Requisition?      @relation("ReservedFor", fields: [reservedForRequisitionId], references: [id])
   // P3: where it came from (null only for GO_LIVE_IMPORT). Cost and vendor are price-restricted (D-20).
-  receivedUnitId           String?        @unique
-  receivedUnit             ReceivedUnit?  @relation(fields: [receivedUnitId], references: [id])
+  receivedUnitId           String?           @unique
+  receivedUnit             ReceivedUnit?     @relation(fields: [receivedUnitId], references: [id])
   vendorId                 String?
-  vendor                   Vendor?        @relation(fields: [vendorId], references: [id])
-  purchaseCost             Decimal?       @db.Decimal(14, 2)
+  vendor                   Vendor?           @relation(fields: [vendorId], references: [id])
+  purchaseCost             Decimal?          @db.Decimal(14, 2)
   purchaseDate             DateTime?
   warrantyMonths           Int?
   warrantyStart            DateTime?
@@ -352,6 +353,13 @@ model Asset {
   usefulLifeMonths         Int?
   usefulLifeConfirmedBy    String?
   usefulLifeConfirmedAt    DateTime?
+  // P4 item life.
+  needsCheck               Boolean           @default(false)
+  needsRecheck             Boolean           @default(false)
+  retiredAt                DateTime?
+  retiredBy                String?
+  retirementReason         String?
+  assignments              AssetAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -593,4 +601,71 @@ model QcInspection {
   note        String?
 
   @@index([unitId])
+}
+
+// ── ITEM LIFE (P4) ────────────────────────────
+
+enum AssetCondition {
+  NEW
+  GOOD
+  FAIR
+  DAMAGED
+  UNKNOWN
+}
+
+enum ReturnReason {
+  RETURNED
+  REASSIGNED
+  LEFT_COMPANY
+  CORRECTION
+}
+
+// Who holds what, append-only. One open row per asset (partial unique index
+// "AssetAssignment_one_open" in SQL); a closed row never changes (trigger).
+model AssetAssignment {
+  id             String          @id @default(uuid())
+  assetId        String
+  asset          Asset           @relation(fields: [assetId], references: [id])
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  requisitionId  String?
+  assignedAt     DateTime        @default(now())
+  assignedBy     String
+  conditionOut   AssetCondition
+  issueNote      String?
+  acknowledgedAt DateTime?
+  returnedAt     DateTime?
+  returnedTo     String?
+  conditionIn    AssetCondition?
+  returnNote     String?
+  returnReason   ReturnReason?
+
+  @@index([assetId, assignedAt])
+  @@index([userId, returnedAt])
+}
+
+// D-28: a fixed typo keeps the old value. Append-only.
+model Correction {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  field      String
+  oldValue   Json
+  newValue   Json
+  reason     String
+  actorId    String
+  at         DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+// One row per reminder sent, so a job that runs twice never sends twice.
+model ReminderLog {
+  id       String   @id @default(uuid())
+  kind     String
+  entityId String
+  dueKey   String
+  sentAt   DateTime @default(now())
+
+  @@unique([kind, entityId, dueKey])
 }
