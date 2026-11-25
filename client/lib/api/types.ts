@@ -390,7 +390,25 @@ export interface Asset {
   createdAt: string
   purchaseCost?: string | null
   vendorName?: string | null
+  needsCheck: boolean
+  needsRecheck: boolean
+  retiredAt: string | null
+  retirementReason: string | null
+  holder: { id: string; fullName: string; idCode: string } | null
+  assignment: { id: string; assignedAt: string; acknowledgedAt: string | null; conditionOut: string } | null
 }
+
+export type Condition = "NEW" | "GOOD" | "FAIR" | "DAMAGED"
+
+export interface HistoryEvent {
+  at: string
+  kind: "IMPORTED" | "RECEIVED" | "QC_PASSED" | "QC_FAILED" | "HANDED_OVER" | "ACKNOWLEDGED" | "RETURNED" | "RETURNED_ON_LEAVING" | "HANDOVER_CORRECTED" | "CORRECTED" | "USEFUL_LIFE" | "RETIRED"
+  title: string
+  detail: string | null
+  actorName: string | null
+}
+
+export type CorrectableField = "serialNumber" | "brand" | "model" | "location" | "warrantyMonths"
 
 export interface QcQueueRow {
   unitId: string

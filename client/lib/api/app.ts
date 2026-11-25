@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { AppNotification, Asset, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
+import type { AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -101,6 +101,26 @@ export const api = {
     apiFetch<{ unit: QcUnit; asset: Asset | null }>(`/api/qc/units/${id}`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
   asset: (t: T, id: string) => apiFetch<{ asset: Asset }>(`/api/assets/${id}`, { accessToken: t }),
   assetLabelPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/assets/${id}/label.pdf`, { accessToken: t })).blob,
+
+  people: (t: T, q: string) => apiFetch<{ people: { id: string; fullName: string; idCode: string; department: string }[] }>(`/api/users/directory?q=${encodeURIComponent(q)}`, { accessToken: t }),
+  assets: (t: T, f: { q?: string; status?: string; categoryId?: string } = {}) => {
+    const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])
+    return apiFetch<{ assets: Asset[] }>(`/api/assets${p.size ? `?${p}` : ""}`, { accessToken: t })
+  },
+  myItems: (t: T) => apiFetch<{ assets: Asset[] }>("/api/assets/mine", { accessToken: t }),
+  assetHistory: (t: T, id: string) => apiFetch<{ events: HistoryEvent[] }>(`/api/assets/${id}/history`, { accessToken: t }),
+  handover: (t: T, requisitionId: string, body: { assetId: string; conditionOut: Condition; note?: string | null }) =>
+    apiFetch<unknown>(`/api/requisitions/${requisitionId}/handover`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  acknowledge: (t: T, assignmentId: string) => apiFetch<unknown>(`/api/assignments/${assignmentId}/acknowledge`, { method: "POST", accessToken: t }),
+  returnAsset: (t: T, id: string, body: { conditionIn: Condition; note?: string | null }) => apiFetch<unknown>(`/api/assets/${id}/return`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  assignAsset: (t: T, id: string, body: { userId: string; conditionOut: Condition; note?: string | null }) => apiFetch<unknown>(`/api/assets/${id}/assign`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  correctHandover: (t: T, id: string, body: { userId: string; reason: string }) => apiFetch<unknown>(`/api/assets/${id}/correct-handover`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  setUsefulLife: (t: T, id: string, months: number) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/useful-life`, { method: "POST", accessToken: t, body: JSON.stringify({ months }) }),
+  retireAsset: (t: T, id: string, reason: string) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/retire`, { method: "POST", accessToken: t, body: JSON.stringify({ reason }) }),
+  correctAsset: (t: T, id: string, body: { field: CorrectableField; value: string | number | null; reason: string }) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/correct`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  requestRecheck: (t: T, id: string) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/recheck-request`, { method: "POST", accessToken: t }),
+  recheck: (t: T, id: string, body: { checklist: QcChecklistAnswer[]; result: "PASS" | "FAIL"; note?: string | null }) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/recheck`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  clearCheck: (t: T, id: string, body: { condition: Condition; note?: string | null }) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/check`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
 
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),
 }

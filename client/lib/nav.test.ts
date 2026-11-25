@@ -9,11 +9,11 @@ const admin = new Set<PermissionKey>(["user.manage", "settings.manage"])
 const employee = new Set<PermissionKey>(["requisition.create", "requisition.view_own"])
 
 test("an Employee sees Requisitions but not Tracking or the admin sections", () => {
-  assert.deepEqual(visibleNav(employee).map((i) => i.label), ["Home", "Notifications", "Requisitions"])
+  assert.deepEqual(visibleNav(employee).map((i) => i.label), ["Home", "Notifications", "My items", "Requisitions"])
 })
 
 test("visibleNav shows admin sections to an admin", () => {
-  assert.deepEqual(visibleNav(admin).map((i) => i.label), ["Home", "Notifications", "Users", "Departments", "Settings"])
+  assert.deepEqual(visibleNav(admin).map((i) => i.label), ["Home", "Notifications", "My items", "Users", "Departments", "Settings"])
 })
 
 test("someone holding every key sees every section", () => {

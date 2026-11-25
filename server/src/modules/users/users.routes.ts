@@ -11,6 +11,7 @@ import { requirePermission } from "../../middleware/requirePermission"
 import { validate } from "../../middleware/validate"
 import { commitUserImport, previewUserImport, sendPendingInvites, USER_IMPORT_COLUMNS, userImportSamples } from "./users.import"
 import { createUser, deactivateUser, getUser, listUsers, reactivateUser, resendInvite, updateUser } from "./users.service"
+import { peopleDirectory } from "./users.directory"
 import { createUserSchema, listUsersQuery, permissionBody, updateUserSchema } from "./users.validators"
 
 const router = Router()
@@ -38,6 +39,10 @@ router.post("/import/commit", ...admin, importUpload, h(async (req, res) => {
 }))
 router.post("/invites/send-pending", ...admin, h(async (req, res) => {
   res.json(await sendPendingInvites(req.user!.sub))
+}))
+
+router.get("/directory", requireAuth, requirePermission("assignment.manage", "user.manage"), validate({ query: z.object({ q: z.string().max(80).default("") }) }), h(async (req, res) => {
+  res.json({ people: await peopleDirectory(String(req.query.q ?? "")) })
 }))
 
 router.get("/", ...admin, validate({ query: listUsersQuery }), h(async (req, res) => {

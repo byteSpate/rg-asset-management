@@ -7,6 +7,7 @@ import { use, useState } from "react"
 import { toast } from "sonner"
 
 import { Heading } from "@/components/ds/heading"
+import { HandoverPanel } from "@/components/assets/handover-panel"
 import { CancelAction, DecisionPanel } from "@/components/requisitions/decision-panel"
 import { LetterView } from "@/components/requisitions/letter-view"
 import { QuotationsPanel } from "@/components/requisitions/quotations-panel"
@@ -127,10 +128,7 @@ export default function RequisitionPage({ params }: { params: Promise<{ id: stri
           {hasSide && <div className="order-first grid gap-4 xl:order-none">
             <DecisionPanel r={r} />
             {r.reservedAssets.length > 0 && (
-              <section className={`${CARD} p-4 text-sm`}>
-                <Heading level="card">Reserved from the store</Heading>
-                <ul className="mt-2 space-y-1">{r.reservedAssets.map((a) => <li key={a.id}><span className="font-mono">{a.assetTag}</span> {a.name}</li>)}</ul>
-              </section>
+              <HandoverPanel requisitionId={r.id} requester={r.requester.fullName} items={r.reservedAssets} canHandOver={r.stage === "AWAITING_HANDOVER" && can(permissions, "assignment.manage")} />
             )}
           </div>}
         </div>
