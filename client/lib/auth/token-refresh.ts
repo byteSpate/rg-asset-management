@@ -74,11 +74,12 @@ function withBrowserLock<T>(fn: () => Promise<T>): Promise<T> {
   return locks ? (locks.request("rg-assets-session-renewal", () => fn()) as Promise<T>) : fn()
 }
 
-async function callRefreshEndpoint(): Promise<RenewResult> {
+/** One refresh call; a request with no answer in `timeoutMs` counts as unreachable (P4 review). */
+export async function callRefreshEndpoint(timeoutMs = 10_000): Promise<RenewResult> {
   try {
     // Same-origin on purpose: this path goes through the Next rewrite, which is
     // what keeps the refresh cookie first-party (see `resolveBase` in client.ts).
-    const res = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
+    const res = await fetch("/api/auth/refresh", { method: "POST", credentials: "include", signal: AbortSignal.timeout(timeoutMs) })
     if (res.ok) {
       const body = (await res.json()) as { accessToken: string; user: PublicUser }
       return { ok: true, accessToken: body.accessToken, user: body.user }

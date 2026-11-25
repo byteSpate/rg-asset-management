@@ -224,6 +224,7 @@ export async function requestRecheck(id: string, actorId: string): Promise<Asset
     const { asset, open } = await lockForChange(tx, id)
     if (asset.lifecycle === "RETIRED") throw new AppError(409, "This item is retired.")
     if (open) throw new AppError(409, "Someone holds this item. Take it back first.")
+    if (asset.reservedForRequisitionId) throw new AppError(409, "This item is reserved for a requisition. Release it first.")
     await tx.asset.update({ where: { id }, data: { needsRecheck: true } })
     await writeAudit(tx, { entity: "ASSET", entityId: id, action: "RECHECK", changedBy: actorId, after: { needsRecheck: true } })
   })

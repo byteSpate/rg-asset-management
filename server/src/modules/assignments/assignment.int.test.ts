@@ -126,3 +126,27 @@ describe("waiting for me (P4)", () => {
     expect(await kinds(w.itm.id)).toEqual(["USEFUL_LIFE"])
   })
 })
+
+describe("P4 review fixes", () => {
+  it("I-1: a handover racing a cancel ends with one winner and a 409, never a 500", async () => {
+    const { cancel } = await import("../requisitions/requisition.service")
+    for (let round = 0; round < 3; round++) {
+      await resetDb()
+      const w = await handoverWorld(2)
+      const res = await Promise.allSettled([
+        handover(w.reqId, w.ito.id, { assetId: w.assets[0]!.id, conditionOut: "NEW" }),
+        cancel(w.reqId, w.itm.id, "Not needed any more"),
+      ])
+      for (const r of res) if (r.status === "rejected") expect(r.reason).toMatchObject({ statusCode: 409 })
+    }
+  })
+
+  it("I-2: an item waiting for its QC re-check can't be reserved-and-rechecked or handed out", async () => {
+    const { requestRecheck } = await import("../assets/asset.service")
+    const w = await handoverWorld(1)
+    await expect(requestRecheck(w.assets[0]!.id, w.itm.id)).rejects.toMatchObject({ statusCode: 409 })
+    const free = await makeAsset(w.cat.id)
+    await requestRecheck(free.id, w.itm.id)
+    await expect(assign(free.id, w.ito.id, { userId: w.other.id, conditionOut: "GOOD" })).rejects.toMatchObject({ statusCode: 409 })
+  })
+})

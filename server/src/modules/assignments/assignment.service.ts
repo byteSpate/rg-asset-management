@@ -31,6 +31,8 @@ async function activeUser(tx: Tx, userId: string) {
 
 /** A unique-index clash means someone else changed custody at the same moment. */
 function raceTo409(err: unknown): never {
+  // P2034: Postgres gave up on a write conflict or deadlock; the other change won.
+  if (err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2034" || /deadlock/i.test(err.message))) throw new AppError(409, "Someone else changed this at the same moment. Refresh and try again.")
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw new AppError(409, "Someone else just changed who holds this item. Refresh.")
   throw err
 }
@@ -46,11 +48,13 @@ export async function handover(requisitionId: string, actorId: string, input: Ha
   await requireOfficer(actorId)
   let notes: NotificationInput[] = []
   const created = await prisma.$transaction(async (tx) => {
-    const { asset, open } = await lockAsset(tx, input.assetId)
+    // Requisition first, then the item: the same order as cancel and the leaver flow (P4 review I-1).
     await tx.$queryRaw`SELECT id FROM "Requisition" WHERE id = ${requisitionId} FOR UPDATE`
+    const { asset, open } = await lockAsset(tx, input.assetId)
     const req = await tx.requisition.findUnique({ where: { id: requisitionId } })
     if (!req) throw new AppError(404, "Requisition not found")
     if (req.stage !== "AWAITING_HANDOVER") throw new AppError(409, "This requisition is not waiting for a handover.")
+    if (asset.needsRecheck) throw new AppError(409, "This item is waiting for a QC re-check.")
     if (asset.reservedForRequisitionId !== requisitionId || open || asset.lifecycle !== "ACTIVE") throw new AppError(409, "This item is not reserved for this requisition any more. Refresh.")
     await activeUser(tx, req.requesterId)
     const a = await tx.assetAssignment.create({
@@ -117,6 +121,7 @@ export async function assign(assetId: string, actorId: string, input: { userId: 
     if (asset.lifecycle !== "ACTIVE") throw new AppError(409, "This item is retired.")
     if (open) throw new AppError(409, "Someone holds this item. Take it back first.")
     if (asset.reservedForRequisitionId) throw new AppError(409, "This item is reserved for a requisition. Hand it over from that requisition.")
+    if (asset.needsRecheck) throw new AppError(409, "This item is waiting for a QC re-check.")
     await activeUser(tx, input.userId)
     const created = await tx.assetAssignment.create({ data: { assetId, userId: input.userId, assignedBy: actorId, conditionOut: input.conditionOut, issueNote: input.note?.trim() || null } })
     await tx.asset.update({ where: { id: assetId }, data: { needsCheck: false } })

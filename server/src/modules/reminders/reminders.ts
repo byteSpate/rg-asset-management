@@ -61,7 +61,9 @@ export async function runUsefulLifeEnding(now = new Date()): Promise<JobResult> 
   let n = 0
   for (const a of assets) {
     const end = addMonthsDhaka(a.purchaseDate!, a.usefulLifeMonths!)
-    if (dhakaDaysBetween(now, end) > 30) continue
+    const left = dhakaDaysBetween(now, end)
+    // Within the next 30 days, or ended in the last 30; older ones show on the useful-life report instead (P4 review I-3).
+    if (left > 30 || left < -30) continue
     const ok = await sendOnce([{ kind: "USEFUL_LIFE", entityId: a.id, dueKey: "end" }], {
       userIds: to, kind: "USEFUL_LIFE_ENDING", title: `Useful life of ${a.assetTag} ends ${dhakaDateKey(end)}`, body: a.name, link: `/assets/${a.id}`, entity: "ASSET", entityId: a.id,
     })

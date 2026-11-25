@@ -62,3 +62,13 @@ describe("daily jobs", () => {
     expect(n[0]!.body).toContain("Awaiting handover")
   })
 })
+
+describe("P4 review fixes", () => {
+  it("I-3: items whose useful life ended long ago (go-live stock) don't each get a reminder", async () => {
+    const w = await handoverWorld(1)
+    const old = await makeAsset(w.cat.id)
+    await prisma.asset.update({ where: { id: old.id }, data: { purchaseDate: dhaka("2018-01-01"), usefulLifeMonths: 36 } })
+    const r = await runUsefulLifeEnding(NOW)
+    expect(r.summary).toContain("0 items")
+  })
+})
