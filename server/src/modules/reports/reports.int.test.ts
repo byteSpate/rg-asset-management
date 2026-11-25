@@ -93,12 +93,17 @@ describe("P5 review fixes (reports)", () => {
 
 describe("pilot measures (05 §5)", () => {
   it("OCR field accuracy compares what the scanner read with what was saved; double sends are counted", async () => {
-    const w = await sentWorld(2)
+    const w = await sentWorld(3)
     await receive(w.poId, w.store.id, { invoiceNo: "INV-9", invoiceDate: "2026-11-20", invoiceTotal: 125000, units: [{ serialNumber: "S1" }, { serialNumber: "S2" }], ocr: { rawText: "x", extracted: { invoiceNo: "INV-9", invoiceDate: "2026-11-21", total: 125000, serials: ["S1", "S9"] }, durationMs: 900 } })
+    // A scan that read nothing still counts: the Store typed the invoice no. and a serial by hand.
+    await receive(w.poId, w.store.id, { invoiceNo: "X-1", units: [{ serialNumber: "S3" }], ocr: { rawText: "", extracted: { serials: [] }, durationMs: 500 } })
+    // A first send that failed and was retried is one email to the vendor, not a double send.
+    await prisma.poDispatch.create({ data: { poId: w.poId, to: "v@x.test", cc: [], kind: "SEND", status: "FAILED", sentBy: w.itm.id, sentAt: new Date() } })
+    await prisma.poDispatch.create({ data: { poId: w.poId, to: "v@x.test", cc: [], kind: "SEND", status: "SENT", sentBy: w.itm.id, sentAt: new Date() } })
     const t = await runReport("pilot", {}, w.itm.id, new Date())
     const byKey = Object.fromEntries(t.rows.map((r) => [r.key, r.value]))
-    // 4 fields: invoice no. right, date wrong, total right, serials half right (scored per serial: 1 of 2).
-    expect(byKey.ocrFields).toBe("3 of 5 (60%)")
+    // GRN 1: no. right, date wrong, total right, serials 1 of 2. GRN 2: no. missed, serial missed. 3 of 7.
+    expect(byKey.ocrFields).toBe("3 of 7 (43%)")
     expect(byKey.untaggedHandovers).toBe(0)
     expect(byKey.doubleSentPos).toBe(0)
   })

@@ -214,26 +214,30 @@ async function pilot(f: ReportFilters, now: Date): Promise<ReportTable> {
     prisma.requisition.count({ where: { stage: { notIn: ["DRAFT", "CLOSED", "REJECTED", "CANCELLED"] }, stages: { some: { leftAt: null } } } }),
     // Rule 6/7: an item handed over must exist as a tagged item that passed QC or came from the go-live import.
     prisma.assetAssignment.count({ where: { asset: { source: "QC_PASSED", receivedUnit: { is: { status: { not: "PASSED" } } } } } }),
-    prisma.poDispatch.groupBy({ by: ["poId"], where: { kind: "SEND" }, _count: { _all: true } }),
+    prisma.poDispatch.groupBy({ by: ["poId"], where: { kind: "SEND", status: { not: "FAILED" } }, _count: { _all: true } }),
     prisma.goodsReceipt.findMany({ where: { ocrResultId: { not: null }, receivedAt: { gte: r.gte, lt: r.lt } }, include: { ocrResult: true, units: { select: { serialNumber: true } } } }),
   ])
   let right = 0
   let tried = 0
   for (const g of grns) {
     const x = (g.ocrResult!.extracted ?? {}) as { invoiceNo?: string; invoiceDate?: string; total?: number; serials?: string[] }
+    // Every field the invoice had counts, read or not: a field the Store typed by hand is a miss (05 §5, P6 review).
     const score = (ok: boolean) => { tried++; if (ok) right++ }
-    if (x.invoiceNo) score(x.invoiceNo.trim().toUpperCase() === (g.invoiceNo ?? "").trim().toUpperCase())
-    if (x.invoiceDate) score(x.invoiceDate === ymd(g.invoiceDate))
-    if (x.total != null) score(g.invoiceTotal != null && Math.abs(Number(g.invoiceTotal) - x.total) < 0.005)
-    const saved = new Set(g.units.map((u) => (u.serialNumber ?? "").trim().toUpperCase()))
-    for (const s of x.serials ?? []) score(saved.has(s.trim().toUpperCase()))
+    if (x.invoiceNo || g.invoiceNo) score(!!x.invoiceNo && x.invoiceNo.trim().toUpperCase() === (g.invoiceNo ?? "").trim().toUpperCase())
+    if (x.invoiceDate || g.invoiceDate) score(!!x.invoiceDate && x.invoiceDate === ymd(g.invoiceDate))
+    if (x.total != null || g.invoiceTotal != null) score(x.total != null && g.invoiceTotal != null && Math.abs(Number(g.invoiceTotal) - x.total) < 0.005)
+    const saved = new Set(g.units.map((u) => (u.serialNumber ?? "").trim().toUpperCase()).filter(Boolean))
+    const read = [...new Set((x.serials ?? []).map((s) => s.trim().toUpperCase()))]
+    const hits = read.filter((s) => saved.has(s)).length
+    tried += Math.max(saved.size, read.length)
+    right += hits
   }
   const pct = (a: number, b: number) => (b === 0 ? "—" : `${a} of ${b} (${Math.round((100 * a) / b)}%)`)
   const rows: Record<string, Cell>[] = [
     { key: "submitted", measure: "Requisitions submitted in the app", target: "≥ 90% of all requisitions", value: submitted },
     { key: "closed", measure: "Requisitions completed", target: "—", value: closed },
     { key: "holderVisible", measure: "Open requisitions with a current holder and days waiting", target: "100%", value: pct(withHolder, openNow) },
-    { key: "untaggedHandovers", measure: "Items handed over without passing QC or without a tag", target: "0", value: untagged },
+    { key: "untaggedHandovers", measure: "Items handed over without passing QC or without a tag (also blocked by the database)", target: "0", value: untagged },
     { key: "ocrFields", measure: "Invoice fields the scanner read correctly", target: "≥ 60%", value: pct(right, tried) },
     { key: "doubleSentPos", measure: "Purchase orders emailed more than once without a deliberate resend", target: "0", value: sends.filter((x) => x._count._all > 1).length },
   ]
