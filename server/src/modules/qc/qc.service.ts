@@ -66,7 +66,7 @@ export async function getUnit(id: string, viewerId: string): Promise<UnitDetail>
   }
 }
 
-function checkAnswers(input: InspectInput, items: string[]): { checklist: InspectInput["checklist"]; note: string | null } {
+export function checkAnswers(input: InspectInput, items: string[]): { checklist: InspectInput["checklist"]; note: string | null } {
   const given = input.checklist.map((c) => c.item)
   const missing = items.filter((i) => !given.includes(i))
   const extra = given.filter((g) => !items.includes(g))
