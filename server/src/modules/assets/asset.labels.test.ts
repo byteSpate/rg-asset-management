@@ -21,4 +21,10 @@ describe("renderLabelSheet", () => {
     expect(html).not.toContain("<script>x")
     expect(html).toContain("&lt;script&gt;")
   })
+
+  it("fills a partial sheet from the top-left so stickers line up with the paper's cells", async () => {
+    const html = await renderLabelSheet([label(1)])
+    expect(html).not.toMatch(/align-content:\s*center/)
+    expect(html).toMatch(/align-content:\s*start/)
+  })
 })

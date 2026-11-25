@@ -1,4 +1,4 @@
-import { RiBuilding2Line, RiFileList3Line, RiShoppingCart2Line, RiStore2Line, RiHome5Line, RiNotification3Line, RiPriceTag3Line, RiRadarLine, RiSettings3Line, RiTeamLine, type RemixiconComponentType } from "@remixicon/react"
+import { RiBuilding2Line, RiFileList3Line, RiShoppingCart2Line, RiStore2Line, RiHome5Line, RiInboxArchiveLine, RiNotification3Line, RiShieldCheckLine, RiPriceTag3Line, RiRadarLine, RiSettings3Line, RiTeamLine, type RemixiconComponentType } from "@remixicon/react"
 
 import { can, type PermissionKey } from "./permissions"
 
@@ -22,6 +22,8 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { href: "/tracking", label: "Tracking", icon: RiRadarLine, anyOf: ["requisition.view_all"] },
   { href: "/purchase-orders", label: "Purchase orders", icon: RiShoppingCart2Line, anyOf: ["po.manage", "po.approve"] },
+  { href: "/receiving", label: "Receiving", icon: RiInboxArchiveLine, anyOf: ["receiving.manage"] },
+  { href: "/qc", label: "QC", icon: RiShieldCheckLine, anyOf: ["qc.inspect"] },
   { href: "/vendors", label: "Vendors", icon: RiStore2Line, anyOf: ["vendor.view"] },
   { href: "/admin/users", label: "Users", icon: RiTeamLine, anyOf: ["user.manage"] },
   { href: "/admin/departments", label: "Departments", icon: RiBuilding2Line, anyOf: ["user.manage"] },

@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { AppNotification, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
+import type { AppNotification, Asset, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -86,6 +86,21 @@ export const api = {
     apiFetch<{ status: "SENT" | "FAILED"; purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/resend`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
   reopenQuotations: (t: T, id: string, note: string) => apiFetch<{ purchaseOrder: PurchaseOrder }>(`/api/purchase-orders/${id}/reopen-quotes`, { method: "POST", accessToken: t, body: JSON.stringify({ note }) }),
   purchaseOrderPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/purchase-orders/${id}/pdf`, { accessToken: t })).blob,
+
+  receivingQueue: (t: T) => apiFetch<{ orders: AwaitingDeliveryRow[] }>("/api/receiving", { accessToken: t }),
+  receiveForm: (t: T, poId: string) => apiFetch<{ order: ReceiveForm }>(`/api/receiving/po/${poId}`, { accessToken: t }),
+  receive: (t: T, poId: string, body: ReceiveBody) => apiFetch<{ receipt: Receipt }>(`/api/receiving/po/${poId}`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  receipt: (t: T, id: string) => apiFetch<{ receipt: Receipt }>(`/api/receipts/${id}`, { accessToken: t }),
+  receiptInvoiceUrl: (t: T, id: string) => apiFetch<{ url: string }>(`/api/receipts/${id}/invoice-url`, { accessToken: t }),
+  receiptLabelsPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/receipts/${id}/labels.pdf`, { accessToken: t })).blob,
+  signUpload: (t: T, kind: string, ownerId: string) =>
+    apiFetch<{ cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string; publicId: string; type: string; allowedFormats: string; resourceType: "image" | "raw" }>("/api/uploads/sign", { method: "POST", accessToken: t, body: JSON.stringify({ kind, ownerId }) }),
+  qcQueue: (t: T) => apiFetch<{ units: QcQueueRow[] }>("/api/qc", { accessToken: t }),
+  qcUnit: (t: T, id: string) => apiFetch<{ unit: QcUnit }>(`/api/qc/units/${id}`, { accessToken: t }),
+  inspect: (t: T, id: string, body: { checklist: QcChecklistAnswer[]; result: "PASS" | "FAIL"; note?: string | null }) =>
+    apiFetch<{ unit: QcUnit; asset: Asset | null }>(`/api/qc/units/${id}`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
+  asset: (t: T, id: string) => apiFetch<{ asset: Asset }>(`/api/assets/${id}`, { accessToken: t }),
+  assetLabelPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/assets/${id}/label.pdf`, { accessToken: t })).blob,
 
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),
 }

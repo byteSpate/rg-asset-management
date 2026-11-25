@@ -24,7 +24,7 @@ export async function renderLabelSheet(labels: Label[]): Promise<string> {
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, sans-serif; color: #231f20; }
-.page { width: 210mm; height: 297mm; padding: 0 0 0 0; display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; align-content: center; page-break-after: always; }
+.page { width: 210mm; height: 297mm; display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; align-content: start; padding-top: 0.5mm; page-break-after: always; }
 .page:last-child { page-break-after: auto; }
 .cell { display: flex; gap: 3mm; align-items: center; padding: 3mm 4mm; overflow: hidden; }
 .cell img { width: 26mm; height: 26mm; flex: none; }

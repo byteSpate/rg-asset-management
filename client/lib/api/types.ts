@@ -299,3 +299,129 @@ export interface PoRow {
   requisitionRef: string | null
   createdAt: string
 }
+
+// ── P3 receiving and QC ───────────────────────
+
+export type UnitStatus = "AWAITING_QC" | "PASSED" | "FAILED_RETURNED"
+
+export interface AwaitingDeliveryRow {
+  poId: string
+  poNo: string
+  requisitionId: string
+  requisitionRef: string | null
+  itemName: string
+  description: string
+  quantity: number
+  outstanding: number
+  sentAt: string | null
+  status: string
+  vendorName?: string
+}
+
+export interface ReceiveForm extends AwaitingDeliveryRow {
+  requiresSerial: boolean
+  mediaConfigured: boolean
+  lines: { id: string; description: string; quantity: number; outstanding: number; unitPrice?: string }[]
+  receipts: { id: string; grnNo: string; receivedAt: string; units: number }[]
+  total?: string
+}
+
+export interface ReceivedUnitView {
+  id: string
+  serialNumber: string | null
+  brand: string | null
+  model: string | null
+  status: UnitStatus
+  assetId: string | null
+  assetTag: string | null
+}
+
+export interface Receipt {
+  id: string
+  grnNo: string
+  poId: string
+  poNo: string
+  requisitionId: string
+  requisitionRef: string | null
+  itemName: string
+  receivedAt: string
+  receivedByName: string
+  invoiceNo: string | null
+  invoiceDate: string | null
+  hasInvoiceFile: boolean
+  note: string | null
+  units: ReceivedUnitView[]
+  invoiceTotal?: string | null
+  vendorName?: string
+}
+
+export interface ReceiveBody {
+  invoiceNo?: string | null
+  invoiceDate?: string | null
+  invoiceTotal?: number | null
+  invoice?: { publicId: string; fileName: string; bytes: number; format: string } | null
+  ocr?: { rawText: string; extracted: Record<string, unknown>; durationMs?: number | null } | null
+  note?: string | null
+  units: { serialNumber?: string | null; brand?: string | null; model?: string | null }[]
+}
+
+export type AssetStatus = "RETIRED" | "IN_USE" | "RESERVED" | "IN_STORE"
+
+export interface Asset {
+  id: string
+  assetTag: string
+  categoryId: string
+  categoryName: string
+  name: string
+  brand: string | null
+  model: string | null
+  serialNumber: string | null
+  source: "QC_PASSED" | "GO_LIVE_IMPORT"
+  status: AssetStatus
+  location: string | null
+  purchaseDate: string | null
+  warrantyMonths: number | null
+  warrantyStart: string | null
+  warrantyEnd: string | null
+  usefulLifeMonths: number | null
+  usefulLifeConfirmed: boolean
+  reservedForId: string | null
+  reservedForRef: string | null
+  createdAt: string
+  purchaseCost?: string | null
+  vendorName?: string | null
+}
+
+export interface QcQueueRow {
+  unitId: string
+  grnNo: string
+  receivedAt: string
+  itemName: string
+  requisitionRef: string | null
+  serialNumber: string | null
+  brand: string | null
+  model: string | null
+}
+
+export interface QcChecklistAnswer {
+  item: string
+  ok: boolean
+  note?: string | null
+}
+
+export interface QcUnit {
+  id: string
+  status: UnitStatus
+  serialNumber: string | null
+  brand: string | null
+  model: string | null
+  grnNo: string
+  receiptId: string
+  receivedAt: string
+  itemName: string
+  requisitionRef: string | null
+  description: string
+  checklist: string[]
+  inspections: { id: string; result: "PASS" | "FAIL"; note: string | null; inspectedAt: string; inspectorName: string; checklist: QcChecklistAnswer[] }[]
+  asset: Asset | null
+}

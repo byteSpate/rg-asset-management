@@ -9,6 +9,7 @@ server/src/generated/
 .superpowers/
 coverage/
 *.tsbuildinfo
+.dev-login.txt
 server/.dev-login.txt
 .impeccable/review/
 .impeccable/config.local.json

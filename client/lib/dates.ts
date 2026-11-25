@@ -18,3 +18,9 @@ export function daysSince(iso: string, now: Date = new Date()): number {
 export function formatDate(iso: string): string {
   return label.format(new Date(iso))
 }
+
+/** "today", "1 day", "4 days": how long something has waited. */
+export function waitedLabel(iso: string, now: Date = new Date()): string {
+  const n = daysSince(iso, now)
+  return n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`
+}

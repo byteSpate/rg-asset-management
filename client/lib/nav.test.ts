@@ -45,3 +45,10 @@ test("buildCommands omits 'New user' without user.manage", () => {
   assert.ok(labels.includes("Change password"))
   assert.ok(labels.includes("Sign out"))
 })
+
+test("the Store sees Receiving and QC sees QC; neither sees the other's", () => {
+  const store = visibleNav(new Set<PermissionKey>(["requisition.create", "receiving.manage"])).map((i) => i.label)
+  const qc = visibleNav(new Set<PermissionKey>(["requisition.create", "qc.inspect"])).map((i) => i.label)
+  assert.ok(store.includes("Receiving") && !store.includes("QC"))
+  assert.ok(qc.includes("QC") && !qc.includes("Receiving"))
+})
