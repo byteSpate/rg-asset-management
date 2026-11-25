@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { getMe, logout as apiLogout } from "@/lib/api/auth"
 import type { PublicUser } from "@/lib/api/types"
-import { onSessionRenewed, renewSession } from "@/lib/auth/token-refresh"
+import { onSessionRenewed, renewOnLoad, renewSession } from "@/lib/auth/token-refresh"
 import type { PermissionKey } from "@/lib/permissions"
 
 type SessionStatus = "loading" | "authenticated" | "unauthenticated"
@@ -48,7 +48,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setStatus("unauthenticated")
       }
     })
-    renewSession().then((result) => {
+    renewOnLoad(renewSession).then((result) => {
       if (!cancelled && !result.ok) setStatus("unauthenticated")
     })
     return () => {

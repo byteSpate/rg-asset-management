@@ -97,3 +97,20 @@ export const renewSession = renewer.renew
 
 /** Hears every renewal that settles the question: a new session, or none. */
 export const onSessionRenewed = renewer.subscribe
+
+/**
+ * The first renewal when a page opens. "Unreachable" (an API restart, a cold start, a blip)
+ * is retried 1 s, 2 s, 4 s apart before the page gives up; only a real 401/403 signs out at once.
+ */
+export async function renewOnLoad(
+  renew: () => Promise<RenewResult>,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  tries = 4
+): Promise<RenewResult> {
+  let result = await renew()
+  for (let i = 1; i < tries && !result.ok && result.reason === "unreachable"; i++) {
+    await sleep(1000 * 2 ** (i - 1))
+    result = await renew()
+  }
+  return result
+}

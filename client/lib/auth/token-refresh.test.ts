@@ -97,3 +97,22 @@ test("a renewal that throws counts as unreachable and does not block the next on
   assert.deepEqual(await renewer.renew(), UNREACHABLE)
   assert.equal((await renewer.renew()).ok, true)
 })
+
+test("on page load, a server that is briefly unreachable is retried before anyone is signed out", async () => {
+  const { renewOnLoad } = await import("./token-refresh")
+  const waits: number[] = []
+  const seq = [UNREACHABLE, UNREACHABLE, OK]
+  const r = await renewOnLoad(async () => seq.shift()!, async (ms) => { waits.push(ms) })
+  assert.ok(r.ok)
+  assert.deepEqual(waits, [1000, 2000])
+})
+
+test("on page load, signed-out is final at once, and unreachable gives up after 4 tries", async () => {
+  const { renewOnLoad } = await import("./token-refresh")
+  let n = 0
+  assert.deepEqual(await renewOnLoad(async () => (n++, SIGNED_OUT), async () => {}), SIGNED_OUT)
+  assert.equal(n, 1)
+  n = 0
+  assert.deepEqual(await renewOnLoad(async () => (n++, UNREACHABLE), async () => {}), UNREACHABLE)
+  assert.equal(n, 4)
+})

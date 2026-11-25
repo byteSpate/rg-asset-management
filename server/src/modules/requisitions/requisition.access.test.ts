@@ -42,4 +42,12 @@ describe("viewLevel", () => {
     expect(viewLevel(req("DRAFT"), viewer("mgmt", "x", ["requisition.view_all"]))).toBe("full")
     expect(viewLevel(req("DEPT_REVIEW"), viewer("qc", "x", ["qc.inspect"]))).toBe("none")
   })
+
+  it("the IT Officer sees requisitions waiting for handover, and closed ones, from store or bought", () => {
+    const ito = viewer("ito", "it", ["assignment.manage"])
+    expect(viewLevel(req("AWAITING_HANDOVER", "FROM_STORE"), ito)).toBe("full")
+    expect(viewLevel(req("AWAITING_HANDOVER", "PURCHASE"), ito)).toBe("full")
+    expect(viewLevel(req("CLOSED", "FROM_STORE"), ito)).toBe("full")
+    expect(viewLevel(req("QC", "PURCHASE"), ito)).toBe("none")
+  })
 })

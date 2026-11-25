@@ -33,6 +33,8 @@ export function viewLevel(req: ReqForAccess, viewer: Viewer): ViewLevel {
   const AFTER_PO = ["AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER", "CLOSED"]
   if (req.fulfilment === "PURCHASE" && AFTER_PO.includes(req.stage) && p.has("receiving.manage")) return "full"
   if (["QC", "AWAITING_HANDOVER", "CLOSED"].includes(req.stage) && p.has("qc.inspect")) return "full"
+  // The IT Officer hands items over (P4): from the handover stage on.
+  if (["AWAITING_HANDOVER", "CLOSED"].includes(req.stage) && p.has("assignment.manage")) return "full"
   if (submitted && p.has("requisition.dept_review") && viewer.departmentId === req.departmentId && viewer.id !== req.requesterId) return "full"
   if (viewer.id === req.requesterId) return ownerMayCancel(req.stage) ? "full" : "requester"
   return "none"
