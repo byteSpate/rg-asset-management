@@ -99,3 +99,35 @@ describe("QC inspection", () => {
     expect(await qcQueue(w.qc.id)).toHaveLength(0)
   })
 })
+
+describe("P3 review fixes", () => {
+  it("I-1: a fail racing a delivery never leaves the PO marked received with a unit missing", async () => {
+    for (let round = 0; round < 4; round++) {
+      await resetDb()
+      const w = await sentWorld(2)
+      const first = await receive(w.poId, w.store.id, { units: [{ serialNumber: `A${round}` }] })
+      await Promise.allSettled([
+        inspect(first.units[0]!.id, w.qc.id, { checklist: [{ item: "Powers on", ok: false }], result: "FAIL", note: "Dead" }),
+        receive(w.poId, w.store.id, { units: [{ serialNumber: `B${round}` }] }),
+      ])
+      const live = await prisma.receivedUnit.count({ where: { receipt: { poId: w.poId }, status: { not: "FAILED_RETURNED" } } })
+      expect(await poStatus(w.poId)).toBe(live >= 2 ? "RECEIVED" : "PARTIALLY_RECEIVED")
+    }
+  })
+
+  it("I-2: an item delivered for a cancelled requisition goes into the store, not reserved", async () => {
+    const { cancel } = await import("../requisitions/requisition.service")
+    const w = await sentWorld(1)
+    await cancel(w.reqId, w.itm.id, "Vendor sent anyway; keep as stock")
+    const r = await receive(w.poId, w.store.id, { units: [{ serialNumber: "K1" }] })
+    const res = await inspect(r.units[0]!.id, w.qc.id, { checklist: ok, result: "PASS" })
+    expect(res.asset).toMatchObject({ status: "IN_STORE", reservedForId: null })
+    expect(await stage(w.reqId)).toBe("CANCELLED")
+  })
+
+  it("M-1: a serial taken by another item since delivery is a 409, not a crash", async () => {
+    const w = await delivered(1, ["DUP1"])
+    await prisma.asset.create({ data: { assetTag: "RG-AST-09998", categoryId: w.cat.id, name: "x", serialNumber: "DUP1", source: "GO_LIVE_IMPORT" } })
+    await expect(inspect(w.unitIds[0]!, w.qc.id, { checklist: ok, result: "PASS" })).rejects.toMatchObject({ statusCode: 409 })
+  })
+})

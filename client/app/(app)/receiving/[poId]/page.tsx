@@ -16,7 +16,7 @@ import type { ReceiveBody, Receipt } from "@/lib/api/types"
 import { useToken } from "@/lib/auth/use-token"
 import { formatDate } from "@/lib/dates"
 import { openBlob, uploadSigned } from "@/lib/files"
-import { formatBdt } from "@/lib/money"
+import { formatBdt, parseAmount } from "@/lib/money"
 import { parseInvoiceText, type ParsedInvoice } from "@/lib/ocr/parse-invoice"
 import { cn } from "@/lib/utils"
 
@@ -94,7 +94,7 @@ export default function ReceivePage({ params }: { params: Promise<{ poId: string
       const body: ReceiveBody = {
         invoiceNo: invoiceNo.trim() || null,
         invoiceDate: invoiceDate || null,
-        invoiceTotal: invoiceTotal.trim() ? Number(invoiceTotal.replace(/,/g, "")) : null,
+        invoiceTotal: parseAmount(invoiceTotal) ?? null,
         invoice,
         ocr: ocr ? { rawText: ocr.rawText, extracted: { ...ocr.extracted }, durationMs: ocr.durationMs } : null,
         note: note.trim() || null,
@@ -115,7 +115,8 @@ export default function ReceivePage({ params }: { params: Promise<{ poId: string
   const labels = useMutation({ mutationFn: (id: string) => api.receiptLabelsPdf(token, id), onSuccess: openBlob, onError: toastError })
 
   const photoMissing = !!order?.mediaConfigured && !file
-  const ready = useMemo(() => units.length > 0 && (!order?.requiresSerial || units.every((u) => u.serialNumber.trim())) && !photoMissing, [units, order, photoMissing])
+  const totalBad = parseAmount(invoiceTotal) === undefined
+  const ready = useMemo(() => units.length > 0 && (!order?.requiresSerial || units.every((u) => u.serialNumber.trim())) && !photoMissing && !totalBad, [units, order, photoMissing, totalBad])
 
   if (q.isError) return <div className={CARD}><LoadError what="this purchase order" onRetry={() => void q.refetch()} /></div>
   if (!order) return <div className={CARD}><LoadingRows rows={5} /></div>
@@ -166,8 +167,8 @@ export default function ReceivePage({ params }: { params: Promise<{ poId: string
                 </label>
                 {order.total !== undefined && (
                   <label className="grid gap-1 text-sm">Invoice total (BDT)
-                    <input inputMode="decimal" className={cn(FIELD, "tabular-nums", scanned.has("invoiceTotal") && SCANNED)} value={invoiceTotal} onChange={(e) => { setInvoiceTotal(e.target.value); touched("invoiceTotal") }} />
-                    <span className="text-xs text-ink-muted">PO total {formatBdt(order.total)}</span>
+                    <input inputMode="decimal" aria-invalid={totalBad || undefined} className={cn(FIELD, "tabular-nums", scanned.has("invoiceTotal") && SCANNED, totalBad && "border-danger")} value={invoiceTotal} onChange={(e) => { setInvoiceTotal(e.target.value); touched("invoiceTotal") }} />
+                    {totalBad ? <span className="text-xs text-danger">Write the amount in numbers, e.g. 125000</span> : <span className="text-xs text-ink-muted">PO total {formatBdt(order.total)}</span>}
                   </label>
                 )}
               </div>

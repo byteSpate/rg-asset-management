@@ -15,3 +15,14 @@ export function cheapest(quotes: { id: string; totalPrice?: string; createdAt: s
   }
   return best?.id ?? null
 }
+
+/**
+ * Taka as typed: "1,25,000.50", "Tk 1200", "৳ 38,500/-".
+ * null = left blank; undefined = can't be read (show an error, never send it silently).
+ */
+export function parseAmount(raw: string): number | null | undefined {
+  const s = raw.trim()
+  if (!s) return null
+  const m = s.replace(/^(?:BDT|Tk\.?|৳)\s*/i, "").replace(/\s*\/-$/, "").replace(/,/g, "").match(/^\d+(?:\.\d{1,2})?$/)
+  return m ? Number(m[0]) : undefined
+}

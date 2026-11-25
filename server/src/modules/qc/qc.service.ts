@@ -3,11 +3,11 @@ import { writeAudit } from "../../core/audit"
 import { nextNumber } from "../../core/ids"
 import { emitNotification, type NotificationInput } from "../../core/notify"
 import { getAccess, holdersOf } from "../../core/permissions.service"
-import type { Prisma } from "../../generated/prisma/client"
+import { Prisma } from "../../generated/prisma/client"
 import { AppError } from "../../middleware/errorHandler"
 import { serializeAsset, type AssetView } from "../assets/asset.serialize"
 import { addMonthsDhaka } from "../assets/asset.tag"
-import { recomputeStage } from "../receiving/receiving.stage"
+import { liveUnitsByLine, recomputeStage } from "../receiving/receiving.stage"
 import { requireNote, sendAll } from "../requisitions/requisition.service"
 
 export interface InspectInput {
@@ -92,6 +92,8 @@ export async function inspect(unitId: string, actorId: string, input: InspectInp
     if (unit.status !== "AWAITING_QC") throw new AppError(409, "This unit has already been checked. Refresh to see the result.")
     const po = unit.receipt.po
     const req = po.requisition
+    // Reserve only while the requisition is still waiting for this delivery; a cancelled one's goods go to stock (P3 review I-2).
+    const live = ["AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER"].includes(req.stage)
     await tx.qcInspection.create({ data: { unitId, inspectorId: actorId, checklist: answers.checklist, result: input.result, note: answers.note } })
     let createdAssetId: string | null = null
     if (input.result === "PASS") {
@@ -106,15 +108,24 @@ export async function inspect(unitId: string, actorId: string, input: InspectInp
           brand: unit.brand, model: unit.model, serialNumber: unit.serialNumber, source: "QC_PASSED", receivedUnitId: unit.id,
           vendorId: po.vendorId, purchaseCost: line.unitPrice, purchaseDate: start,
           warrantyMonths, warrantyStart: warrantyMonths != null ? start : null, warrantyEnd: warrantyMonths != null ? addMonthsDhaka(start, warrantyMonths) : null,
-          usefulLifeMonths: req.category.defaultUsefulLifeMonths, reservedForRequisitionId: req.id,
+          usefulLifeMonths: req.category.defaultUsefulLifeMonths, reservedForRequisitionId: live ? req.id : null,
         },
       })
       createdAssetId = asset.id
       await writeAudit(tx, { entity: "ASSET", entityId: asset.id, action: "CREATE", changedBy: actorId, after: { assetTag: asset.assetTag, source: "QC_PASSED", unitId } })
     } else {
       await tx.receivedUnit.update({ where: { id: unitId }, data: { status: "FAILED_RETURNED" } })
-      // The vendor owes a replacement, so the PO is waiting again.
-      if (po.status === "RECEIVED") await tx.purchaseOrder.update({ where: { id: po.id }, data: { status: "PARTIALLY_RECEIVED" } })
+      // The vendor owes a replacement, so the PO is waiting again. Lock the PO and recount after the lock,
+      // or a delivery committing at the same moment leaves it RECEIVED with a unit missing (P3 review I-1).
+      if (live) {
+        await tx.$queryRaw`SELECT id FROM "PurchaseOrder" WHERE id = ${po.id} FOR UPDATE`
+        const fresh = await tx.purchaseOrder.findUniqueOrThrow({ where: { id: po.id }, include: { lines: true } })
+        if (fresh.status === "RECEIVED" || fresh.status === "PARTIALLY_RECEIVED") {
+          const total = fresh.lines.reduce((n, l) => n + l.quantity, 0)
+          const liveUnits = [...(await liveUnitsByLine(tx, po.id)).values()].reduce((a, b) => a + b, 0)
+          await tx.purchaseOrder.update({ where: { id: po.id }, data: { status: liveUnits >= total ? "RECEIVED" : "PARTIALLY_RECEIVED" } })
+        }
+      }
     }
     await writeAudit(tx, { entity: "QC", entityId: unitId, action: "INSPECT", changedBy: actorId, after: { result: input.result }, note: answers.note })
     const moved = await recomputeStage(tx, req.id, actorId)
@@ -126,6 +137,9 @@ export async function inspect(unitId: string, actorId: string, input: InspectInp
       notes.push(await emitNotification(tx, { userIds: await holdersOf("assignment.manage", { excludeUserId: actorId }), kind: "READY_FOR_HANDOVER", title: `Ready for handover (${ref})`, link: `/requisitions/${req.id}`, entity: "REQUISITION", entityId: req.id }))
     }
     return createdAssetId
+  }).catch((err: unknown) => {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw new AppError(409, "Another item already has this serial number. Correct the unit's serial first.")
+    throw err
   })
   await sendAll(notes)
   const unit = await getUnit(unitId, actorId)
