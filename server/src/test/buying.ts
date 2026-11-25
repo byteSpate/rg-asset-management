@@ -23,3 +23,22 @@ export async function buyingWorld(quantity = 2) {
   return { reqId: d.id, emp, reviewer, itm, proc, qc, store, cat, star, ryans, quantity }
 }
 
+
+/** buyingWorld, carried through quotation and PO approval to a PO the vendor has (SENT). */
+export async function sentWorld(quantity = 2, opts: { warrantyMonths?: number | null } = {}) {
+  const { addQuotation, decideQuotation, selectQuotation, submitSelection } = await import("../modules/quotations/quotation.service")
+  const { submitPo } = await import("../modules/purchaseOrders/po.service")
+  const { moveStage } = await import("../modules/requisitions/requisition.service")
+  const w = await buyingWorld(quantity)
+  const q = await addQuotation(w.reqId, w.proc.id, { vendorId: w.star.id, unitPrice: 62500, quantity, otherCharges: 0, warrantyMonths: opts.warrantyMonths === undefined ? 12 : opts.warrantyMonths })
+  await selectQuotation(q.id, w.proc.id, "Cheapest")
+  await submitSelection(w.reqId, w.proc.id)
+  await decideQuotation(w.reqId, w.itm.id, { approve: true })
+  const po = await prisma.purchaseOrder.findFirstOrThrow({ where: { requisitionId: w.reqId }, include: { lines: true } })
+  await submitPo(po.id, w.proc.id)
+  await prisma.$transaction(async (tx) => {
+    await moveStage(tx, w.reqId, "po_approve", w.itm.id, { audit: "APPROVE" })
+    await tx.purchaseOrder.update({ where: { id: po.id }, data: { status: "SENT", approvedBy: w.itm.id, approvedAt: new Date(), sentAt: new Date() } })
+  })
+  return { ...w, poId: po.id, lineId: po.lines[0]!.id }
+}

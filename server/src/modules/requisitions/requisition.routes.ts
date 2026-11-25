@@ -1,3 +1,4 @@
+import { registerReceivingQueues } from "../receiving/receiving.waiting"
 import { Router, type Request } from "express"
 import { z } from "zod"
 
@@ -23,6 +24,7 @@ import { availableQuery, cancelSchema, deptDecisionSchema, draftPatchSchema, dra
 import { registerRequisitionQueues } from "./requisition.waiting"
 
 registerRequisitionQueues()
+registerReceivingQueues()
 
 const router = Router()
 const idParam = z.object({ id: z.string().min(1) })
