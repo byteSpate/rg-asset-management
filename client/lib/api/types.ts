@@ -443,3 +443,21 @@ export interface QcUnit {
   inspections: { id: string; result: "PASS" | "FAIL"; note: string | null; inspectedAt: string; inspectorName: string; checklist: QcChecklistAnswer[] }[]
   asset: Asset | null
 }
+
+// ── P5 reports ────────────────────────────────
+
+export interface ReportTable {
+  key: string
+  title: string
+  subtitle: string
+  columns: { key: string; label: string; kind: "text" | "int" | "money" | "date" }[]
+  rows: Record<string, string | number | null>[]
+  totals?: Record<string, string | number | null>
+}
+
+export interface DashboardCharts {
+  daysPerStage: { stage: string; days: number; count: number }[]
+  qcByVendor: { vendor: string; passed: number; failed: number }[]
+  warrantiesByMonth: { month: string; count: number }[]
+  purchasesByVendor?: { vendor: string; total: number }[]
+}

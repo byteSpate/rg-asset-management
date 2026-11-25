@@ -27,3 +27,12 @@ export async function uploadSigned(token: string, kind: string, ownerId: string,
   const body = (await res.json()) as { public_id: string; bytes: number; format?: string }
   return { publicId: body.public_id, fileName: file.name || "invoice.jpg", bytes: body.bytes, format: body.format ?? (file.type.split("/")[1] || "jpg") }
 }
+
+/** Saves a blob under `name` (Excel downloads, templates). */
+export function saveBlob(blob: Blob, name: string): void {
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
+}

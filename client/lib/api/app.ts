@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
+import type { DashboardCharts, ReportTable, AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -122,14 +122,18 @@ export const api = {
   recheck: (t: T, id: string, body: { checklist: QcChecklistAnswer[]; result: "PASS" | "FAIL"; note?: string | null }) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/recheck`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
   clearCheck: (t: T, id: string, body: { condition: Condition; note?: string | null }) => apiFetch<{ asset: Asset }>(`/api/assets/${id}/check`, { method: "POST", accessToken: t, body: JSON.stringify(body) }),
 
+  report: (t: T, key: string, query: string) => apiFetch<{ report: ReportTable }>(`/api/reports/${key}?${query}`, { accessToken: t }),
+  reportFile: async (t: T, key: string, query: string) => (await apiFetchBlob(`/api/reports/${key}?${query}`, { accessToken: t })).blob,
+  charts: (t: T) => apiFetch<{ charts: DashboardCharts }>("/api/dashboard/charts", { accessToken: t }),
+  importTemplate: async (t: T, base: string) => (await apiFetchBlob(`${base}/template?format=xlsx`, { accessToken: t })).blob,
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),
 }
 
 /** Multipart import calls (preview/commit). The file is a small sheet, ≤ 2 MB. */
-export async function uploadImport<R>(t: T, path: "preview" | "commit", file: File): Promise<R> {
+export async function uploadImport<R>(t: T, path: "preview" | "commit", file: File, base = "/api/users/import"): Promise<R> {
   const form = new FormData()
   form.append("file", file)
-  const res = await fetch(`/api/users/import/${path}`, { method: "POST", body: form, headers: { Authorization: `Bearer ${t}` }, credentials: "include" })
+  const res = await fetch(`${base}/${path}`, { method: "POST", body: form, headers: { Authorization: `Bearer ${t}` }, credentials: "include" })
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const { error, ...details } = body as Record<string, unknown>
