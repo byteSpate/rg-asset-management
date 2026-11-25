@@ -122,3 +122,10 @@ test("a file download renews and repeats in the same way", async () => {
   assert.equal(await blob.text(), "a,b\n1,2")
   assert.deepEqual(calls.map((c) => c.auth), ["Bearer stale", null, "Bearer fresh"])
 })
+
+test("a server error without a message says what to do, not 'Request failed'", async () => {
+  const { toApiError } = await import("./client")
+  assert.equal(toApiError(502, null).message, "The server didn't answer. Try again in a moment.")
+  assert.equal(toApiError(500, { error: "Internal server error" }).message, "Internal server error")
+  assert.equal(toApiError(404, null).message, "That wasn't found. It may have been removed or you may not have access.")
+})

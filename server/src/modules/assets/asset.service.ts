@@ -208,6 +208,10 @@ export async function correctAsset(id: string, actorId: string, input: { field: 
       data.warrantyEnd = value == null || !start ? null : addMonthsDhaka(start, value as number)
     }
     await tx.asset.update({ where: { id }, data })
+    // The delivery record follows, so the old serial is free and the new one is "taken" for receiving (P6).
+    if (input.field === "serialNumber" && asset.receivedUnitId) {
+      await tx.receivedUnit.update({ where: { id: asset.receivedUnitId }, data: { serialNumber: value as string | null, serialKey: value ? serialKey(value as string) : null } })
+    }
     await tx.correction.create({ data: { entityType: "ASSET", entityId: id, field: input.field, oldValue: (old ?? null) as Prisma.InputJsonValue, newValue: (value ?? null) as Prisma.InputJsonValue, reason, actorId } })
     await writeAudit(tx, { entity: "ASSET", entityId: id, action: "CORRECT", changedBy: actorId, before: { [input.field]: old }, after: { [input.field]: value }, note: reason })
   }).catch((err: unknown) => {

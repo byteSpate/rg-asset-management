@@ -95,3 +95,17 @@ describe("item life", () => {
     expect(a.retirementReason).toBe("Failed QC re-check: Won't boot")
   })
 })
+
+describe("P6: a serial correction reaches the delivery record", () => {
+  it("the received unit's serial follows the correction, so the old serial is free again", async () => {
+    const { sentWorld } = await import("../../test/buying")
+    const { receive } = await import("../receiving/receiving.service")
+    const { inspect } = await import("../qc/qc.service")
+    const w = await sentWorld(1)
+    const r = await receive(w.poId, w.store.id, { units: [{ serialNumber: "TYPO1" }] })
+    const { asset } = await inspect(r.units[0]!.id, w.qc.id, { checklist: [{ item: "Powers on", ok: true }], result: "PASS" })
+    await correctAsset(asset!.id, w.itm.id, { field: "serialNumber", value: "REAL1", reason: "Typed wrong at receiving" })
+    const unit = await prisma.receivedUnit.findUniqueOrThrow({ where: { id: r.units[0]!.id } })
+    expect(unit).toMatchObject({ serialNumber: "REAL1", serialKey: "REAL1" })
+  })
+})

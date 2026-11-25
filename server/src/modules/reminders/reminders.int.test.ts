@@ -87,3 +87,15 @@ describe("management digest (P5)", () => {
     expect(n[0]!.body).not.toMatch(/৳|BDT|Tk/)
   })
 })
+
+describe("P6: reminders follow a corrected warranty", () => {
+  it("a warranty corrected to a new end date gets its reminders again", async () => {
+    const w = await handoverWorld(1)
+    const a = await makeAsset(w.cat.id)
+    await prisma.asset.update({ where: { id: a.id }, data: { warrantyEnd: dhaka("2026-12-31") } })
+    await runWarrantyReminders(NOW)
+    await prisma.asset.update({ where: { id: a.id }, data: { warrantyEnd: dhaka("2027-06-30") } })
+    await runWarrantyReminders(new Date("2027-06-01T03:00:00Z"))
+    expect(await prisma.notification.count({ where: { kind: "WARRANTY_REMINDER" } })).toBe(4)
+  })
+})

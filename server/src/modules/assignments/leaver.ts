@@ -18,7 +18,10 @@ export async function onLeaver(tx: Prisma.TransactionClient, userId: string, act
   const open = await tx.assetAssignment.findMany({ where: { userId, returnedAt: null }, include: { asset: { select: { id: true, assetTag: true } } } })
   for (const a of open) {
     await tx.$queryRaw`SELECT id FROM "Asset" WHERE id = ${a.assetId} FOR UPDATE`
-    await closeOpen(tx, a, actorId, { conditionIn: "UNKNOWN", note: "returned on leaving", reason: "LEFT_COMPANY" })
+    // Re-read after the lock: it may have been returned a moment ago (P6).
+    const still = await tx.assetAssignment.findFirst({ where: { id: a.id, returnedAt: null } })
+    if (!still) continue
+    await closeOpen(tx, still, actorId, { conditionIn: "UNKNOWN", note: "returned on leaving", reason: "LEFT_COMPANY" })
     await tx.asset.update({ where: { id: a.assetId }, data: { needsCheck: true } })
     await writeAudit(tx, { entity: "ASSET", entityId: a.assetId, action: "RETURN", changedBy: actorId, after: { from: userId, reason: "LEFT_COMPANY" } })
   }

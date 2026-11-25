@@ -44,7 +44,8 @@ export async function runWarrantyReminders(now = new Date()): Promise<JobResult>
     if (left < 0) continue
     const target = days.find((d) => left <= d)
     if (target === undefined) continue
-    const logs = days.filter((d) => d >= target).map((d) => ({ kind: "WARRANTY", entityId: a.id, dueKey: `d${d}` }))
+    // The end date is in the key, so a corrected warranty gets its reminders again (P6).
+    const logs = days.filter((d) => d >= target).map((d) => ({ kind: "WARRANTY", entityId: a.id, dueKey: `d${d}:${dhakaDateKey(a.warrantyEnd!)}` }))
     const ok = await sendOnce(logs, {
       userIds: to, kind: "WARRANTY_REMINDER", title: `Warranty for ${a.assetTag} ends in ${left} day${left === 1 ? "" : "s"}`,
       body: `${a.name}. Ends ${dhakaDateKey(a.warrantyEnd!)}.`, link: `/assets/${a.id}`, entity: "ASSET", entityId: a.id,

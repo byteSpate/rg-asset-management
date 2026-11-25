@@ -23,11 +23,19 @@ export class ApiError extends Error {
  * straight to Cloudinary — so Vercel's 4.5 MB proxy limit doesn't bite.
  */
 
-function toApiError(status: number, body: unknown): ApiError {
+/** A message people can act on when the server sent none (a proxy error page, a crash). */
+function fallbackMessage(status: number): string {
+  if (status >= 500) return "The server didn't answer. Try again in a moment."
+  if (status === 404) return "That wasn't found. It may have been removed or you may not have access."
+  if (status === 403) return "You don't have access to this."
+  return "That didn't work. Check the form and try again."
+}
+
+export function toApiError(status: number, body: unknown): ApiError {
   const { error, ...details } = (body ?? {}) as Record<string, unknown>
   return new ApiError(
     status,
-    typeof error === "string" ? error : "Request failed",
+    typeof error === "string" ? error : fallbackMessage(status),
     Object.keys(details).length > 0 ? details : undefined
   )
 }

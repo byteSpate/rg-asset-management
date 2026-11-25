@@ -39,3 +39,12 @@ describe("item life schema guarantees", () => {
     await expect(prisma.correction.update({ where: { id: c.id }, data: { reason: "x" } })).rejects.toThrow()
   })
 })
+
+describe("P6: open assignment facts are frozen too", () => {
+  it("the handover note and requisition can't be edited on an open assignment", async () => {
+    const s = await seed()
+    const a = await s.open()
+    await expect(prisma.assetAssignment.update({ where: { id: a.id }, data: { issueNote: "rewritten" } })).rejects.toThrow()
+    await prisma.assetAssignment.update({ where: { id: a.id }, data: { acknowledgedAt: new Date() } })
+  })
+})

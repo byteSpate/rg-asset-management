@@ -24,6 +24,8 @@ async function lockAsset(tx: Tx, assetId: string) {
 }
 
 async function activeUser(tx: Tx, userId: string) {
+  // FOR SHARE waits for a deactivation in flight, so nobody is handed an item as they leave (P6).
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR SHARE`
   const u = await tx.user.findUnique({ where: { id: userId }, select: { id: true, isActive: true, fullName: true } })
   if (!u || !u.isActive) throw new AppError(400, "userId: Pick an active person.")
   return u
@@ -82,9 +84,12 @@ export async function acknowledge(assignmentId: string, userId: string): Promise
   const a = await prisma.assetAssignment.findUnique({ where: { id: assignmentId } })
   if (!a || a.userId !== userId) throw new AppError(404, "Handover not found")
   if (a.returnedAt) throw new AppError(409, "This item has already been returned.")
-  const updated = await prisma.assetAssignment.updateMany({ where: { id: assignmentId, acknowledgedAt: null, returnedAt: null }, data: { acknowledgedAt: new Date() } })
-  if (updated.count === 0) throw new AppError(409, "You have already confirmed this one.")
-  await prisma.$transaction((tx) => writeAudit(tx, { entity: "ASSET", entityId: a.assetId, action: "ACKNOWLEDGE", changedBy: userId }))
+  // The confirmation and its audit row are one write (P6).
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.assetAssignment.updateMany({ where: { id: assignmentId, acknowledgedAt: null, returnedAt: null }, data: { acknowledgedAt: new Date() } })
+    if (updated.count === 0) throw new AppError(409, "You have already confirmed this one.")
+    await writeAudit(tx, { entity: "ASSET", entityId: a.assetId, action: "ACKNOWLEDGE", changedBy: userId })
+  })
   return prisma.assetAssignment.findUniqueOrThrow({ where: { id: assignmentId } })
 }
 
