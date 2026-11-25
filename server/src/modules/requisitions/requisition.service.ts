@@ -262,7 +262,7 @@ export async function itDecide(
     const notes = await prisma.$transaction(async (tx) => {
       const { after } = await moveStage(tx, id, "it_from_store", actorId, { note, audit: "APPROVE", data: { fulfilment: "FROM_STORE" } })
       const reserved = await tx.asset.updateMany({
-        where: { id: { in: ids }, categoryId: r.categoryId, lifecycle: "ACTIVE", reservedForRequisitionId: null },
+        where: { id: { in: ids }, categoryId: r.categoryId, ...FREE_IN_STORE },
         data: { reservedForRequisitionId: id },
       })
       if (reserved.count !== ids.length) {
@@ -459,10 +459,13 @@ export async function trackingBoard(now: Date = new Date()): Promise<TrackingRow
     .sort((a, b) => b.daysWithHolder - a.daysWithHolder)
 }
 
-/** In-store units the IT Manager can reserve (D-09). P4 also excludes items out on assignment. */
+/** In the store and free: active, not reserved, nobody holds it, not waiting for its check (P4). */
+export const FREE_IN_STORE = { lifecycle: "ACTIVE", reservedForRequisitionId: null, needsCheck: false, needsRecheck: false, assignments: { none: { returnedAt: null } } } satisfies Prisma.AssetWhereInput
+
+/** In-store units the IT Manager can reserve (D-09). */
 export async function availableAssets(categoryId: string) {
   return prisma.asset.findMany({
-    where: { categoryId, lifecycle: "ACTIVE", reservedForRequisitionId: null },
+    where: { categoryId, ...FREE_IN_STORE },
     select: { id: true, assetTag: true, name: true, serialNumber: true },
     orderBy: { assetTag: "asc" },
   })

@@ -37,6 +37,14 @@ export type AuditAction =
   | "RECEIVE"
   | "INSPECT"
   | "ADVANCE"
+  | "HANDOVER"
+  | "ACKNOWLEDGE"
+  | "RETURN"
+  | "ASSIGN"
+  | "CORRECT"
+  | "RETIRE"
+  | "RECHECK"
+  | "CHECK"
 
 export interface AuditEntry {
   entity: AuditEntity
