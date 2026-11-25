@@ -30,6 +30,10 @@
     {
       "path": "/api/jobs/stuck-digest",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/jobs/management-digest",
+      "schedule": "20 3 * * 0"
     }
   ]
 }

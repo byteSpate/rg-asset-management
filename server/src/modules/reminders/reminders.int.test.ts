@@ -72,3 +72,18 @@ describe("P4 review fixes", () => {
     expect(r.summary).toContain("0 items")
   })
 })
+
+describe("management digest (P5)", () => {
+  it("one email a week to Management, counts only, no money", async () => {
+    const { runManagementDigest } = await import("./reminders")
+    const w = await handoverWorld(1)
+    const boss = await makeUser({ role: "MANAGEMENT", departmentId: w.it.id })
+    const r1 = await runManagementDigest(NOW)
+    await runManagementDigest(new Date(NOW.getTime() + 2 * 86_400_000)) // same ISO week
+    const n = await prisma.notification.findMany({ where: { kind: "MANAGEMENT_DIGEST" } })
+    expect(n.map((x) => x.userId)).toEqual([boss.id])
+    expect(r1.summary).toContain("sent")
+    expect(n[0]!.body).toMatch(/Requisitions opened: \d+/)
+    expect(n[0]!.body).not.toMatch(/৳|BDT|Tk/)
+  })
+})

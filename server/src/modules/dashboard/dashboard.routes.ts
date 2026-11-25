@@ -29,4 +29,13 @@ router.get("/waiting", requireAuth, requirePermission(), async (req, res, next) 
   }
 })
 
+router.get("/charts", requireAuth, requirePermission("report.view"), async (req, res, next) => {
+  try {
+    const { dashboardCharts } = await import("../reports/charts")
+    res.json({ charts: await dashboardCharts(req.user!.sub) })
+  } catch (err) {
+    next(err)
+  }
+})
+
 export default router

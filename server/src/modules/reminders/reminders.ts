@@ -72,7 +72,7 @@ export async function runUsefulLifeEnding(now = new Date()): Promise<JobResult> 
   return { summary: `useful life ending: ${n} item${n === 1 ? "" : "s"}` }
 }
 
-const STAGE_LABEL: Record<string, string> = {
+export const STAGE_LABEL: Record<string, string> = {
   DEPT_REVIEW: "Department check", IT_DECISION: "IT decision", QUOTATION: "Quotations", QUOTE_APPROVAL: "Quotation approval",
   PO_DRAFT: "PO draft", PO_APPROVAL: "PO approval", AWAITING_DELIVERY: "Awaiting delivery", QC: "QC", AWAITING_HANDOVER: "Awaiting handover",
 }
@@ -94,4 +94,37 @@ export async function runStuckDigest(now = new Date()): Promise<JobResult> {
     link: "/tracking",
   })
   return { summary: `stuck digest: ${stuck.length} stuck` }
+}
+
+/** ISO week key in Dhaka, e.g. 2026-W49. */
+export function isoWeekKey(now: Date): string {
+  const d = new Date(`${dhakaDateKey(now)}T00:00:00Z`)
+  const day = (d.getUTCDay() + 6) % 7
+  d.setUTCDate(d.getUTCDate() - day + 3)
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4))
+  const week = 1 + Math.round(((d.getTime() - firstThursday.getTime()) / DAY - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7)
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`
+}
+
+/** Weekly, Sunday 09:00 Dhaka, to Management: counts only, never money (notifications carry no prices). */
+export async function runManagementDigest(now = new Date()): Promise<JobResult> {
+  const to = (await prisma.user.findMany({ where: { isActive: true, role: "MANAGEMENT" }, select: { id: true } })).map((u) => u.id)
+  if (to.length === 0) return { summary: "management digest: nobody to send to" }
+  const since = new Date(now.getTime() - 7 * DAY)
+  const limit = await getSetting("tracking.stuckDays")
+  const [opened, closed, handed, sentPos, warranty, open] = await Promise.all([
+    prisma.requisition.count({ where: { submittedAt: { gte: since } } }),
+    prisma.requisition.count({ where: { stage: "CLOSED", closedAt: { gte: since } } }),
+    prisma.assetAssignment.count({ where: { assignedAt: { gte: since }, issueNote: { not: "go-live import" } } }),
+    prisma.purchaseOrder.count({ where: { sentAt: { gte: since } } }),
+    prisma.asset.count({ where: { lifecycle: "ACTIVE", warrantyEnd: { gte: now, lte: new Date(now.getTime() + 30 * DAY) } } }),
+    prisma.requisitionStageEntry.findMany({ where: { leftAt: null, stage: { in: Object.keys(STAGE_LABEL) as never } }, select: { enteredAt: true } }),
+  ])
+  const stuck = open.filter((e) => dhakaDaysBetween(e.enteredAt, now) > limit).length
+  const body = [
+    `Requisitions opened: ${opened}`, `Requisitions completed: ${closed}`, `Stuck more than ${limit} days: ${stuck}`,
+    `Items handed over: ${handed}`, `Purchase orders sent: ${sentPos}`, `Warranties ending in 30 days: ${warranty}`,
+  ].join("\n")
+  const ok = await sendOnce([{ kind: "MANAGEMENT_DIGEST", entityId: "all", dueKey: isoWeekKey(now) }], { userIds: to, kind: "MANAGEMENT_DIGEST", title: `Assets: the week to ${dhakaDateKey(now)}`, body, link: "/tracking" })
+  return { summary: ok ? "management digest sent" : "management digest already sent this week" }
 }
