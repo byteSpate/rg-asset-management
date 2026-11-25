@@ -14,7 +14,7 @@ days for one developer working with AI help, and they assume the HRMS code copie
 | **P1 Requisitions** ✅ built 2026-11-24 (branch `p1-requisitions`) | Form → letter PDF; dept check; IT decision (from store / buy); stage history; employee "processing" view; tracking board; cancel | New + HRMS request guards | 4–5 |
 | **P2 Buying** ✅ built 2026-11-24 (branch `p2-buying`) | Vendor list; quotations + comparison; quote approval; PO draft/PDF/approval; email to vendor, send/resend log | New | 4–5 |
 | **P3 Receiving and QC** ✅ built 2026-11-25 (branch `p3-receiving-qc`) | GRN with invoice photo; OCR scan + review; partial deliveries; QC checklist pass/fail; Asset Tag creation; reserve; tag label PDF with QR | New + HRMS media | 4–5 |
-| **P4 Item life** | Handover / acknowledge / return / reassign; item history page; warranty + useful life; leaver auto-return and deactivation guard; retire; corrections (D-28); reminder and stuck jobs | HRMS assignments/status/access (Adapt) | 4–5 |
+| **P4 Item life** ✅ built 2026-11-25 (branch `p4-item-life`) | Handover / acknowledge / return / reassign; item history page; warranty + useful life; leaver auto-return and deactivation guard; retire; corrections (D-28); reminder and stuck jobs | HRMS assignments/status/access (Adapt) | 4–5 |
 | **P5 Reports and go-live tooling** | 8 reports PDF/XLSX; go-live import (users, vendors, existing items with holders); Management digest | HRMS export/import (Copy) | 3 |
 | **P6 Hardening** | Per-role permission test sweep; never-delete triggers verified; full flow tests (4 branches); Playwright smoke test; staging rehearsal with `MAIL_MODE=redirect`; backup/restore drill | — | 3 |
 

@@ -116,3 +116,15 @@ test("on page load, signed-out is final at once, and unreachable gives up after 
   assert.deepEqual(await renewOnLoad(async () => (n++, UNREACHABLE), async () => {}), UNREACHABLE)
   assert.equal(n, 4)
 })
+
+test("a refresh request that never answers gives up as unreachable instead of hanging the page", async () => {
+  const { callRefreshEndpoint } = await import("./token-refresh")
+  const realFetch = globalThis.fetch
+  globalThis.fetch = ((_u: unknown, init?: RequestInit) => new Promise((_res, rej) => init?.signal?.addEventListener("abort", () => rej(new Error("aborted"))))) as typeof fetch
+  try {
+    const r = await callRefreshEndpoint(50)
+    assert.deepEqual(r, UNREACHABLE)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
