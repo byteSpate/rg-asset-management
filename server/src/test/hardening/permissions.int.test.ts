@@ -58,6 +58,21 @@ const ROUTES: ["get" | "post" | "patch" | "put", string, PermissionKey[]][] = [
   ["get", "/api/settings", ["settings.manage"]],
   ["post", "/api/golive/items/preview", ["import.run"]],
   ["post", "/api/golive/vendors/commit", ["import.run"]],
+  ["post", "/api/golive/vendors/preview", ["import.run"]],
+  ["post", "/api/golive/items/commit", ["import.run"]],
+  ["put", "/api/settings/tracking.stuckDays", ["settings.manage"]],
+  ["post", "/api/departments", ["user.manage"]],
+  ["patch", "/api/departments/x", ["user.manage"]],
+  ["post", "/api/quotations/x/attachment", ["quotation.manage"]],
+  // Checked in the service before the lookup, so a fake id still shows the guard.
+  ["post", "/api/purchase-orders/x/send", ["po.manage", "po.approve"]],
+  ["post", "/api/users/x/deactivate", ["user.manage"]],
+  ["post", "/api/users/x/reactivate", ["user.manage"]],
+  ["post", "/api/users/x/resend-invite", ["user.manage"]],
+  ["put", "/api/users/x/permissions/price.view", ["user.manage"]],
+  ["post", "/api/users/import/preview", ["user.manage"]],
+  ["post", "/api/users/import/commit", ["user.manage"]],
+  ["post", "/api/users/invites/send-pending", ["user.manage"]],
 ]
 
 const ROLES = Object.keys(ROLE_DEFAULTS) as Role[]
