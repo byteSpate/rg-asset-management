@@ -1,0 +1,75 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import prisma from "../../config/prisma"
+import { resetDb } from "../../test/db"
+import { makeUser } from "../../test/factories"
+import { handoverWorld, makeAsset } from "../../test/items"
+import { sentWorld } from "../../test/buying"
+import { handover } from "../assignments/assignment.service"
+import { inspect } from "../qc/qc.service"
+import { receive } from "../receiving/receiving.service"
+import { runReport } from "./reports.service"
+
+beforeEach(resetDb)
+afterAll(() => prisma.$disconnect())
+
+const NOW = new Date("2026-12-01T06:00:00Z")
+const keys = (t: { columns: { key: string }[] }) => t.columns.map((c) => c.key)
+
+describe("reports", () => {
+  it("Focus 1: purchases needs report.purchase and price.view; register hides cost without price.view", async () => {
+    const w = await handoverWorld(1)
+    const fin = await makeUser({ role: "FINANCE", departmentId: w.it.id })
+    await expect(runReport("purchases", {}, w.ito.id, NOW)).rejects.toMatchObject({ statusCode: 403 })
+    await expect(runReport("purchases", {}, fin.id, NOW)).rejects.toMatchObject({ statusCode: 403 })
+    await expect(runReport("register", {}, w.emp.id, NOW)).rejects.toMatchObject({ statusCode: 403 })
+    const forFinance = await runReport("register", {}, fin.id, NOW)
+    expect(keys(forFinance)).not.toContain("cost")
+    const forItm = await runReport("register", {}, w.itm.id, NOW)
+    expect(keys(forItm)).toContain("cost")
+    expect(forItm.rows).toHaveLength(1)
+  })
+
+  it("register and holders follow custody; filters work", async () => {
+    const w = await handoverWorld(1)
+    await handover(w.reqId, w.ito.id, { assetId: w.assets[0]!.id, conditionOut: "NEW" })
+    await makeAsset(w.cat.id)
+    const all = await runReport("register", {}, w.itm.id, NOW)
+    expect(all.rows.map((r) => r.status).sort()).toEqual(["In store", "In use"])
+    const sales = await runReport("register", { departmentId: w.sales.id }, w.itm.id, NOW)
+    expect(sales.rows).toHaveLength(1)
+    expect(sales.rows[0]).toMatchObject({ holder: `${w.emp.fullName} (${w.emp.idCode})`, department: "Sales" })
+    const h = await runReport("holders", {}, w.itm.id, NOW)
+    expect(h.rows).toEqual([expect.objectContaining({ idCode: w.emp.idCode, tag: w.assets[0]!.assetTag, acknowledged: "No" })])
+  })
+
+  it("Focus 5: ageing lists open requisitions by longest wait and leaves closed ones out", async () => {
+    const w = await handoverWorld(1)
+    await prisma.requisitionStageEntry.updateMany({ where: { requisitionId: w.reqId, leftAt: null }, data: { enteredAt: new Date("2026-11-20T06:00:00Z") } })
+    const r = await runReport("ageing", {}, w.itm.id, NOW)
+    expect(r.rows).toEqual([expect.objectContaining({ stage: "Ready for handover", daysAtStage: 11 })])
+    await handover(w.reqId, w.ito.id, { assetId: w.assets[0]!.id, conditionOut: "NEW" })
+    expect((await runReport("ageing", {}, w.itm.id, NOW)).rows).toEqual([])
+  })
+
+  it("warranty and useful life windows", async () => {
+    const w = await handoverWorld(1)
+    const a = await makeAsset(w.cat.id)
+    await prisma.asset.update({ where: { id: a.id }, data: { warrantyEnd: new Date("2027-01-15T00:00:00+06:00"), purchaseDate: new Date("2024-01-01T00:00:00+06:00"), usefulLifeMonths: 36 } })
+    expect((await runReport("warranty", { days: 30 }, w.itm.id, NOW)).rows).toHaveLength(0)
+    expect((await runReport("warranty", { days: 60 }, w.itm.id, NOW)).rows).toEqual([expect.objectContaining({ tag: a.assetTag, daysLeft: 45 })])
+    expect((await runReport("useful-life", { days: 90 }, w.itm.id, NOW)).rows).toEqual([expect.objectContaining({ tag: a.assetTag, ends: "2027-01-01" })])
+  })
+
+  it("purchases by vendor and QC by vendor", async () => {
+    const w = await sentWorld(2)
+    const r = await receive(w.poId, w.store.id, { units: [{ serialNumber: "P1" }, { serialNumber: "P2" }] })
+    await inspect(r.units[0]!.id, w.qc.id, { checklist: [{ item: "Powers on", ok: true }], result: "PASS" })
+    await inspect(r.units[1]!.id, w.qc.id, { checklist: [{ item: "Powers on", ok: false }], result: "FAIL", note: "Dead" })
+    const p = await runReport("purchases", {}, w.itm.id, new Date())
+    expect(p.rows).toEqual([{ vendor: "Star Tech", orders: 1, total: 125000 }])
+    expect(p.totals).toMatchObject({ total: 125000 })
+    const q = await runReport("qc", {}, w.itm.id, new Date())
+    expect(q.rows).toEqual([{ vendor: "Star Tech", passed: 1, failed: 1, passRate: "50%" }])
+  })
+})
