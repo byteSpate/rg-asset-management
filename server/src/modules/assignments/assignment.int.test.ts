@@ -107,3 +107,22 @@ describe("from store only offers free items (P1 leftover)", () => {
     await expect(itDecide(d.id, w.itm.id, { decision: "FROM_STORE", assetIds: [w.assets[0]!.id] })).rejects.toMatchObject({ statusCode: 409 })
   })
 })
+
+describe("waiting for me (P4)", () => {
+  it("the IT Officer sees the handover; the employee sees 'confirm you received it' until they do", async () => {
+    const { __resetProvidersForTests, collectWaiting } = await import("../dashboard/dashboard.waiting")
+    const { registerAssignmentQueues } = await import("./assignment.waiting")
+    const { getAccess } = await import("../../core/permissions.service")
+    __resetProvidersForTests()
+    registerAssignmentQueues()
+    const w = await handoverWorld(1)
+    const kinds = async (id: string) => (await collectWaiting({ userId: id, access: await getAccess(id) })).map((i) => i.kind)
+    expect(await kinds(w.ito.id)).toEqual(["REQ_HANDOVER"])
+    const a = await handover(w.reqId, w.ito.id, { assetId: w.assets[0]!.id, conditionOut: "NEW" })
+    expect(await kinds(w.ito.id)).toEqual([])
+    expect(await kinds(w.emp.id)).toEqual(["ACKNOWLEDGE"])
+    await acknowledge(a.id, w.emp.id)
+    expect(await kinds(w.emp.id)).toEqual([])
+    expect(await kinds(w.itm.id)).toEqual(["USEFUL_LIFE"])
+  })
+})

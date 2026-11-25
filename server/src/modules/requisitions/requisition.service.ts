@@ -290,6 +290,25 @@ export async function itDecide(
   return present(id, actorId) as Promise<RequisitionView>
 }
 
+/**
+ * What cancelling also does, inside the cancel's transaction: release reserved items, cancel an
+ * unsent PO, and tell Procurement when the vendor already has one. Shared with the leaver flow (P4).
+ */
+export async function afterCancel(tx: Prisma.TransactionClient, id: string, actorId: string, buyers: string[]): Promise<NotificationInput[]> {
+  const released = await tx.asset.updateMany({ where: { reservedForRequisitionId: id }, data: { reservedForRequisitionId: null } })
+  if (released.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "RELEASE", changedBy: actorId, after: { released: released.count } })
+  // An unsent PO is cancelled with it; a sent one stays SENT, because the vendor already has it (P2).
+  const unsent = await tx.purchaseOrder.updateMany({ where: { requisitionId: id, status: { in: ["DRAFT", "PENDING_APPROVAL", "APPROVED"] } }, data: { status: "CANCELLED" } })
+  if (unsent.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "CANCEL", changedBy: actorId, note: "Unsent purchase order cancelled" })
+  const sentPo = await tx.purchaseOrder.findFirst({ where: { requisitionId: id, status: { in: ["SENT", "PARTIALLY_RECEIVED"] } } })
+  const extra: NotificationInput[] = []
+  if (sentPo) {
+    await writeAudit(tx, { entity: "PO", entityId: sentPo.id, action: "UPDATE", changedBy: actorId, note: "Requisition cancelled after the PO was sent; the vendor already has it" })
+    extra.push(await emitNotification(tx, { userIds: buyers, kind: "PO_SENT_REQ_CANCELLED", title: `${sentPo.poNo} was already sent: tell the vendor the requisition is cancelled`, link: `/purchase-orders/${sentPo.id}`, entity: "PO", entityId: sentPo.id }))
+  }
+  return extra
+}
+
 export async function cancel(id: string, actorId: string, note?: string): Promise<RequisitionView | RequesterView> {
   const r = await loadForDecision(id)
   const access = await getAccess(actorId)
@@ -312,17 +331,7 @@ export async function cancel(id: string, actorId: string, note?: string): Promis
       guard: (locked) => { mode = decide(locked) },
       get note() { return mode.reason },
     })
-    const released = await tx.asset.updateMany({ where: { reservedForRequisitionId: id }, data: { reservedForRequisitionId: null } })
-    if (released.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "RELEASE", changedBy: actorId, after: { released: released.count } })
-    // An unsent PO is cancelled with it; a sent one stays SENT, because the vendor already has it (P2).
-    const unsent = await tx.purchaseOrder.updateMany({ where: { requisitionId: id, status: { in: ["DRAFT", "PENDING_APPROVAL", "APPROVED"] } }, data: { status: "CANCELLED" } })
-    if (unsent.count > 0) await writeAudit(tx, { entity: "REQUISITION", entityId: id, action: "CANCEL", changedBy: actorId, note: "Unsent purchase order cancelled" })
-    const sentPo = await tx.purchaseOrder.findFirst({ where: { requisitionId: id, status: { in: ["SENT", "PARTIALLY_RECEIVED"] } } })
-    const extra: NotificationInput[] = []
-    if (sentPo) {
-      await writeAudit(tx, { entity: "PO", entityId: sentPo.id, action: "UPDATE", changedBy: actorId, note: "Requisition cancelled after the PO was sent; the vendor already has it" })
-      extra.push(await emitNotification(tx, { userIds: buyers, kind: "PO_SENT_REQ_CANCELLED", title: `${sentPo.poNo} was already sent: tell the vendor the requisition is cancelled`, link: `/purchase-orders/${sentPo.id}`, entity: "PO", entityId: sentPo.id }))
-    }
+    const extra = await afterCancel(tx, id, actorId, buyers)
     if (mode.own || !after.refNo) return extra
     return [...extra, await emitNotification(tx, { userIds: [r.requesterId], kind: "REQ_CANCELLED", title: `${after.refNo} was cancelled`, body: mode.reason ?? undefined, link: link(id), entity: "REQUISITION", entityId: id })]
   })

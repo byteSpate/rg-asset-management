@@ -5,6 +5,11 @@ import { requireAuth } from "../../middleware/requireAuth"
 import { requirePermission } from "../../middleware/requirePermission"
 import { validate } from "../../middleware/validate"
 import { acknowledge, assign, correctHandover, handover, returnAsset } from "./assignment.service"
+import { registerAssignmentQueues } from "./assignment.waiting"
+import { registerLeaverHook } from "./leaver"
+
+registerLeaverHook()
+registerAssignmentQueues()
 
 const idParam = z.object({ id: z.string().min(1) })
 const condition = z.enum(["NEW", "GOOD", "FAIR", "DAMAGED"])

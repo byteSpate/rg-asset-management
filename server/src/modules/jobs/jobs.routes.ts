@@ -5,6 +5,7 @@ import { Router } from "express"
 import { env } from "../../config/env"
 import { getJob, registerJob } from "../../core/jobs"
 import { setSetting } from "../../core/settings.service"
+import { runStuckDigest, runUsefulLifeEnding, runWarrantyReminders } from "../reminders/reminders"
 
 /**
  * Vercel Cron calls GET /api/jobs/<name> with `Authorization: Bearer $CRON_SECRET`.
@@ -16,6 +17,10 @@ registerJob("heartbeat", async () => {
   await setSetting("jobs.lastHeartbeat", at, "cron")
   return { summary: `heartbeat at ${at}` }
 })
+
+registerJob("warranty-reminders", () => runWarrantyReminders())
+registerJob("useful-life-ending", () => runUsefulLifeEnding())
+registerJob("stuck-digest", () => runStuckDigest())
 
 function authorised(header: string | undefined): boolean {
   const secret = env.CRON_SECRET

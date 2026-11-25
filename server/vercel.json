@@ -1,7 +1,35 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"],
-  "functions": { "src/index.ts": { "maxDuration": 60, "memory": 2048 } },
-  "git": { "deploymentEnabled": { "main": false } },
-  "crons": [{ "path": "/api/jobs/heartbeat", "schedule": "0 3 * * *" }]
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "src/index.ts": {
+      "maxDuration": 60,
+      "memory": 2048
+    }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/jobs/heartbeat",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/jobs/warranty-reminders",
+      "schedule": "5 3 * * *"
+    },
+    {
+      "path": "/api/jobs/useful-life-ending",
+      "schedule": "10 3 * * *"
+    },
+    {
+      "path": "/api/jobs/stuck-digest",
+      "schedule": "15 3 * * *"
+    }
+  ]
 }

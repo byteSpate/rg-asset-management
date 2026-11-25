@@ -1,0 +1,95 @@
+import prisma from "../../config/prisma"
+import { dhakaDateKey } from "../../core/clock"
+import type { JobResult } from "../../core/jobs"
+import { emitNotification, sendNotificationEmails, type NotificationInput } from "../../core/notify"
+import { holdersOf } from "../../core/permissions.service"
+import { getSetting } from "../../core/settings.service"
+import { addMonthsDhaka } from "../assets/asset.tag"
+
+const DAY = 86_400_000
+/** Whole Dhaka calendar days from `from` to `to` (negative when `to` is earlier). */
+export function dhakaDaysBetween(from: Date, to: Date): number {
+  const n = (d: Date) => Date.parse(`${dhakaDateKey(d)}T00:00:00Z`) / DAY
+  return n(to) - n(from)
+}
+
+async function activeWithRoles(roles: string[]): Promise<string[]> {
+  const users = await prisma.user.findMany({ where: { isActive: true, role: { in: roles as never } }, select: { id: true } })
+  return users.map((u) => u.id)
+}
+
+/** Records the reminder rows and the notification in one transaction; rows that already exist mean "already sent". */
+async function sendOnce(logs: { kind: string; entityId: string; dueKey: string }[], note: NotificationInput): Promise<boolean> {
+  const sent = await prisma.$transaction(async (tx) => {
+    const r = await tx.reminderLog.createMany({ data: logs, skipDuplicates: true })
+    if (r.count === 0) return null
+    return emitNotification(tx, note)
+  })
+  if (sent) await sendNotificationEmails(sent)
+  return !!sent
+}
+
+/**
+ * Before a warranty ends (default 30 and 7 days; Settings). An item first seen inside a window gets
+ * one reminder for the nearest threshold, and the wider ones are marked done with it.
+ */
+export async function runWarrantyReminders(now = new Date()): Promise<JobResult> {
+  const days = [...(await getSetting("warranty.reminderDays"))].sort((a, b) => a - b)
+  const to = await activeWithRoles(await getSetting("warranty.recipientRoles"))
+  const horizon = new Date(now.getTime() + (days[days.length - 1]! + 1) * DAY)
+  const assets = await prisma.asset.findMany({ where: { lifecycle: "ACTIVE", warrantyEnd: { gte: new Date(now.getTime() - DAY), lte: horizon } }, select: { id: true, assetTag: true, name: true, warrantyEnd: true } })
+  let n = 0
+  for (const a of assets) {
+    const left = dhakaDaysBetween(now, a.warrantyEnd!)
+    if (left < 0) continue
+    const target = days.find((d) => left <= d)
+    if (target === undefined) continue
+    const logs = days.filter((d) => d >= target).map((d) => ({ kind: "WARRANTY", entityId: a.id, dueKey: `d${d}` }))
+    const ok = await sendOnce(logs, {
+      userIds: to, kind: "WARRANTY_REMINDER", title: `Warranty for ${a.assetTag} ends in ${left} day${left === 1 ? "" : "s"}`,
+      body: `${a.name}. Ends ${dhakaDateKey(a.warrantyEnd!)}.`, link: `/assets/${a.id}`, entity: "ASSET", entityId: a.id,
+    })
+    if (ok) n++
+  }
+  return { summary: `warranty reminders: ${n} item${n === 1 ? "" : "s"}` }
+}
+
+/** Useful life ending within 30 days (D-10: time only, no money). Once per item. */
+export async function runUsefulLifeEnding(now = new Date()): Promise<JobResult> {
+  const to = await holdersOf("asset.useful_life")
+  const assets = await prisma.asset.findMany({ where: { lifecycle: "ACTIVE", purchaseDate: { not: null }, usefulLifeMonths: { not: null } }, select: { id: true, assetTag: true, name: true, purchaseDate: true, usefulLifeMonths: true } })
+  let n = 0
+  for (const a of assets) {
+    const end = addMonthsDhaka(a.purchaseDate!, a.usefulLifeMonths!)
+    if (dhakaDaysBetween(now, end) > 30) continue
+    const ok = await sendOnce([{ kind: "USEFUL_LIFE", entityId: a.id, dueKey: "end" }], {
+      userIds: to, kind: "USEFUL_LIFE_ENDING", title: `Useful life of ${a.assetTag} ends ${dhakaDateKey(end)}`, body: a.name, link: `/assets/${a.id}`, entity: "ASSET", entityId: a.id,
+    })
+    if (ok) n++
+  }
+  return { summary: `useful life ending: ${n} item${n === 1 ? "" : "s"}` }
+}
+
+const STAGE_LABEL: Record<string, string> = {
+  DEPT_REVIEW: "Department check", IT_DECISION: "IT decision", QUOTATION: "Quotations", QUOTE_APPROVAL: "Quotation approval",
+  PO_DRAFT: "PO draft", PO_APPROVAL: "PO approval", AWAITING_DELIVERY: "Awaiting delivery", QC: "QC", AWAITING_HANDOVER: "Awaiting handover",
+}
+
+/** Daily to Management: requisitions with the same holder for more than `tracking.stuckDays`. */
+export async function runStuckDigest(now = new Date()): Promise<JobResult> {
+  const limit = await getSetting("tracking.stuckDays")
+  const entries = await prisma.requisitionStageEntry.findMany({
+    where: { leftAt: null, stage: { in: Object.keys(STAGE_LABEL) as never } },
+    include: { requisition: { select: { refNo: true, quantity: true, category: { select: { name: true } } } } },
+    orderBy: { enteredAt: "asc" },
+  })
+  const stuck = entries.map((e) => ({ e, days: dhakaDaysBetween(e.enteredAt, now) })).filter((x) => x.days > limit)
+  if (stuck.length === 0) return { summary: "stuck digest: 0 stuck" }
+  const to = (await prisma.user.findMany({ where: { isActive: true, role: "MANAGEMENT" }, select: { id: true } })).map((u) => u.id)
+  await sendOnce([{ kind: "STUCK_DIGEST", entityId: "all", dueKey: dhakaDateKey(now) }], {
+    userIds: to, kind: "STUCK_DIGEST", title: `${stuck.length} requisition${stuck.length === 1 ? " is" : "s are"} stuck`,
+    body: stuck.map(({ e, days }) => `${e.requisition.refNo ?? "—"} · ${e.requisition.category.name} ×${e.requisition.quantity} · ${STAGE_LABEL[e.stage]} · ${days} days`).join("\n"),
+    link: "/tracking",
+  })
+  return { summary: `stuck digest: ${stuck.length} stuck` }
+}
