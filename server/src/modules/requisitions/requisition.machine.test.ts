@@ -55,3 +55,24 @@ describe("stage helpers", () => {
     expect(publicStatus("CLOSED")).toBe("COMPLETED")
   })
 })
+
+describe("receiving stage recompute (02 §4)", () => {
+  it.each([
+    [2, 2, 0, "AWAITING_HANDOVER"],
+    [2, 1, 1, "QC"],
+    [2, 1, 0, "AWAITING_DELIVERY"],
+    [2, 0, 0, "AWAITING_DELIVERY"],
+  ] as const)("quantity %i, passed %i, awaiting QC %i → %s", async (quantity, passed, awaitingQc, want) => {
+    const { nextReceivingStage } = await import("./requisition.machine")
+    expect(nextReceivingStage({ quantity, passed, awaitingQc })).toBe(want)
+  })
+
+  it("moves only among the three receiving stages, with the right queue", async () => {
+    const { recomputeTransition } = await import("./requisition.machine")
+    expect(recomputeTransition("AWAITING_DELIVERY", "QC")).toEqual({ to: "QC", holderRole: "QC", exit: "ADVANCED" })
+    expect(recomputeTransition("QC", "AWAITING_HANDOVER")).toEqual({ to: "AWAITING_HANDOVER", holderRole: "IT_OFFICER", exit: "ADVANCED" })
+    expect(recomputeTransition("QC", "AWAITING_DELIVERY")).toEqual({ to: "AWAITING_DELIVERY", holderRole: "STORE", exit: "ADVANCED" })
+    expect(recomputeTransition("PO_APPROVAL", "QC")).toBeNull()
+    expect(recomputeTransition("QC", "CLOSED" as never)).toBeNull()
+  })
+})

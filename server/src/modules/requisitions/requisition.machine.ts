@@ -70,3 +70,20 @@ export function publicStatus(stage: RequisitionStage): PublicStatus {
     default: return "PROCESSING"
   }
 }
+
+export type ReceivingStage = "AWAITING_DELIVERY" | "QC" | "AWAITING_HANDOVER"
+
+const RECEIVING_HOLDER: Record<ReceivingStage, Role> = { AWAITING_DELIVERY: "STORE", QC: "QC", AWAITING_HANDOVER: "IT_OFFICER" }
+
+/** Where a bought requisition sits after a receive or an inspection (02 §4, in this order). */
+export function nextReceivingStage(c: { quantity: number; passed: number; awaitingQc: number }): ReceivingStage {
+  if (c.passed >= c.quantity) return "AWAITING_HANDOVER"
+  if (c.awaitingQc > 0) return "QC"
+  return "AWAITING_DELIVERY"
+}
+
+/** The `recompute` move: only among the three receiving stages; only receiving and QC call it. */
+export function recomputeTransition(from: RequisitionStage, to: RequisitionStage): Transition | null {
+  if (!(from in RECEIVING_HOLDER) || !(to in RECEIVING_HOLDER) || from === to) return null
+  return { to, holderRole: RECEIVING_HOLDER[to as ReceivingStage], exit: "ADVANCED" }
+}

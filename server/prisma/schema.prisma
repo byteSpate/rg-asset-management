@@ -26,11 +26,11 @@ enum Role {
 // ── PEOPLE ────────────────────────────────────
 
 model Department {
-  id       String  @id @default(uuid())
-  code     String  @unique
-  name     String  @unique
-  isActive Boolean @default(true)
-  users    User[]
+  id           String        @id @default(uuid())
+  code         String        @unique
+  name         String        @unique
+  isActive     Boolean       @default(true)
+  users        User[]
   requisitions Requisition[]
 
   createdAt DateTime @default(now())
@@ -38,7 +38,7 @@ model Department {
 }
 
 model User {
-  id String @id @default(uuid())
+  id           String     @id @default(uuid())
   // SRS "ID Code": Rising's own staff ID, upper-cased; generated (RG-U-0001)
   // only when the admin leaves it blank (D-15).
   idCode       String     @unique
@@ -253,36 +253,36 @@ enum StageExit {
 }
 
 model Requisition {
-  id               String           @id @default(uuid())
+  id                 String                  @id @default(uuid())
   // REQ-2026-0001, assigned at submit; null while DRAFT.
-  refNo            String?          @unique
-  requesterId      String
-  requester        User             @relation(fields: [requesterId], references: [id])
+  refNo              String?                 @unique
+  requesterId        String
+  requester          User                    @relation(fields: [requesterId], references: [id])
   // Frozen at submit (the requester's department at that moment).
-  departmentId     String
-  department       Department       @relation(fields: [departmentId], references: [id])
-  categoryId       String
-  category         AssetCategory    @relation(fields: [categoryId], references: [id])
-  quantity         Int
-  specification    String
-  purpose          String
-  urgency          Urgency          @default(NORMAL)
-  neededBy         DateTime?
-  replacesAssetTag String?
+  departmentId       String
+  department         Department              @relation(fields: [departmentId], references: [id])
+  categoryId         String
+  category           AssetCategory           @relation(fields: [categoryId], references: [id])
+  quantity           Int
+  specification      String
+  purpose            String
+  urgency            Urgency                 @default(NORMAL)
+  neededBy           DateTime?
+  replacesAssetTag   String?
   // Cached copy of the open stage entry; the stage history is the truth (D-04).
-  stage            RequisitionStage
-  fulfilment       Fulfilment?
-  letterVersion    Int              @default(1)
-  rejectionReason  String?
+  stage              RequisitionStage
+  fulfilment         Fulfilment?
+  letterVersion      Int                     @default(1)
+  rejectionReason    String?
   // True when the department had no reviewer but the requester, so the check
   // went to HR reviewers (D-05). Only then is it "waiting" for HR.
-  deptReviewFallback Boolean        @default(false)
-  submittedAt      DateTime?
-  closedAt         DateTime?
-  stages           RequisitionStageEntry[]
-  reservations     Asset[]          @relation("ReservedFor")
-  quotations       Quotation[]
-  purchaseOrders   PurchaseOrder[]
+  deptReviewFallback Boolean                 @default(false)
+  submittedAt        DateTime?
+  closedAt           DateTime?
+  stages             RequisitionStageEntry[]
+  reservations       Asset[]                 @relation("ReservedFor")
+  quotations         Quotation[]
+  purchaseOrders     PurchaseOrder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -339,6 +339,19 @@ model Asset {
   location                 String?
   reservedForRequisitionId String?
   reservedFor              Requisition?   @relation("ReservedFor", fields: [reservedForRequisitionId], references: [id])
+  // P3: where it came from (null only for GO_LIVE_IMPORT). Cost and vendor are price-restricted (D-20).
+  receivedUnitId           String?        @unique
+  receivedUnit             ReceivedUnit?  @relation(fields: [receivedUnitId], references: [id])
+  vendorId                 String?
+  vendor                   Vendor?        @relation(fields: [vendorId], references: [id])
+  purchaseCost             Decimal?       @db.Decimal(14, 2)
+  purchaseDate             DateTime?
+  warrantyMonths           Int?
+  warrantyStart            DateTime?
+  warrantyEnd              DateTime?
+  usefulLifeMonths         Int?
+  usefulLifeConfirmedBy    String?
+  usefulLifeConfirmedAt    DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -350,9 +363,9 @@ model Asset {
 
 // The approved vendor list (SRS §6.3). Never deleted: POs reference it.
 model Vendor {
-  id             String    @id @default(uuid())
-  code           String    @unique // V-0001
-  name           String    @unique
+  id             String          @id @default(uuid())
+  code           String          @unique // V-0001
+  name           String          @unique
   contactPerson  String?
   email          String
   phone          String?
@@ -360,11 +373,12 @@ model Vendor {
   tradeLicenseNo String?
   binVat         String?
   notes          String?
-  isActive       Boolean   @default(true)
+  isActive       Boolean         @default(true)
   createdBy      String
   updatedBy      String?
   quotations     Quotation[]
   purchaseOrders PurchaseOrder[]
+  assets         Asset[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -387,25 +401,25 @@ model Attachment {
 }
 
 model Quotation {
-  id            String      @id @default(uuid())
-  requisitionId String
-  requisition   Requisition @relation(fields: [requisitionId], references: [id])
-  vendorId      String
-  vendor        Vendor      @relation(fields: [vendorId], references: [id])
-  unitPrice     Decimal     @db.Decimal(14, 2)
-  quantity      Int
-  otherCharges  Decimal     @default(0) @db.Decimal(14, 2)
-  totalPrice    Decimal     @db.Decimal(14, 2)
-  deliveryDays  Int?
+  id             String          @id @default(uuid())
+  requisitionId  String
+  requisition    Requisition     @relation(fields: [requisitionId], references: [id])
+  vendorId       String
+  vendor         Vendor          @relation(fields: [vendorId], references: [id])
+  unitPrice      Decimal         @db.Decimal(14, 2)
+  quantity       Int
+  otherCharges   Decimal         @default(0) @db.Decimal(14, 2)
+  totalPrice     Decimal         @db.Decimal(14, 2)
+  deliveryDays   Int?
   warrantyMonths Int?
-  validUntil    DateTime?
-  notes         String?
-  attachmentId  String?
+  validUntil     DateTime?
+  notes          String?
+  attachmentId   String?
   // One selected per requisition: partial unique index "Quotation_one_selected" in SQL.
-  isSelected    Boolean     @default(false)
-  selectionNote String?
-  createdBy     String
-  createdAt     DateTime    @default(now())
+  isSelected     Boolean         @default(false)
+  selectionNote  String?
+  createdBy      String
+  createdAt      DateTime        @default(now())
   purchaseOrders PurchaseOrder[]
 
   @@index([requisitionId])
@@ -429,27 +443,27 @@ enum PoDispatchKind {
 // Frozen from APPROVED on (trigger "po_frozen"); one non-cancelled PO per
 // requisition (partial unique index "PurchaseOrder_one_open" in SQL).
 model PurchaseOrder {
-  id                 String      @id @default(uuid())
-  poNo               String      @unique // PO-2026-0001
+  id                 String         @id @default(uuid())
+  poNo               String         @unique // PO-2026-0001
   requisitionId      String
-  requisition        Requisition @relation(fields: [requisitionId], references: [id])
+  requisition        Requisition    @relation(fields: [requisitionId], references: [id])
   vendorId           String
-  vendor             Vendor      @relation(fields: [vendorId], references: [id])
+  vendor             Vendor         @relation(fields: [vendorId], references: [id])
   quotationId        String
-  quotation          Quotation   @relation(fields: [quotationId], references: [id])
+  quotation          Quotation      @relation(fields: [quotationId], references: [id])
   status             PoStatus
-  subtotal           Decimal     @db.Decimal(14, 2)
-  otherCharges       Decimal     @db.Decimal(14, 2)
-  total              Decimal     @db.Decimal(14, 2)
+  subtotal           Decimal        @db.Decimal(14, 2)
+  otherCharges       Decimal        @db.Decimal(14, 2)
+  total              Decimal        @db.Decimal(14, 2)
   deliveryAddress    String
   terms              String?
-  pdfTemplateVersion Int         @default(1)
+  pdfTemplateVersion Int            @default(1)
   createdBy          String
   approvedBy         String?
   approvedAt         DateTime?
   sentAt             DateTime?
   sentTo             String?
-  sendCount          Int         @default(0)
+  sendCount          Int            @default(0)
   // Set while an email is in flight (claim → send → record); blocks a second send.
   sendClaimedAt      DateTime?
   // Frozen at approval: what was sent is what prints and what a resend uses.
@@ -460,6 +474,7 @@ model PurchaseOrder {
   approvedByName     String?
   lines              PoLine[]
   dispatches         PoDispatch[]
+  receipts           GoodsReceipt[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -468,14 +483,15 @@ model PurchaseOrder {
 }
 
 model PoLine {
-  id          String        @id @default(uuid())
+  id          String         @id @default(uuid())
   poId        String
-  po          PurchaseOrder @relation(fields: [poId], references: [id])
+  po          PurchaseOrder  @relation(fields: [poId], references: [id])
   categoryId  String
   description String
   quantity    Int
-  unitPrice   Decimal       @db.Decimal(14, 2)
-  lineTotal   Decimal       @db.Decimal(14, 2)
+  unitPrice   Decimal        @db.Decimal(14, 2)
+  lineTotal   Decimal        @db.Decimal(14, 2)
+  units       ReceivedUnit[]
 
   @@index([poId])
 }
@@ -495,4 +511,86 @@ model PoDispatch {
   note            String?
 
   @@index([poId])
+}
+
+// ── RECEIVING AND QC (P3) ─────────────────────
+
+enum UnitStatus {
+  AWAITING_QC
+  PASSED
+  FAILED_RETURNED
+}
+
+enum QcResult {
+  PASS
+  FAIL
+}
+
+// A delivery against a PO (GRN-2026-0001). Never deleted (trigger).
+model GoodsReceipt {
+  id                  String         @id @default(uuid())
+  grnNo               String         @unique
+  poId                String
+  po                  PurchaseOrder  @relation(fields: [poId], references: [id])
+  receivedBy          String
+  receivedAt          DateTime       @default(now())
+  invoiceNo           String?
+  invoiceDate         DateTime?
+  invoiceTotal        Decimal?       @db.Decimal(14, 2)
+  invoiceAttachmentId String?
+  ocrResultId         String?        @unique
+  ocrResult           OcrResult?     @relation(fields: [ocrResultId], references: [id])
+  note                String?
+  units               ReceivedUnit[]
+
+  @@index([poId])
+}
+
+// What the in-browser scanner read (kept for audit and the OCR accuracy target).
+model OcrResult {
+  id           String        @id @default(uuid())
+  attachmentId String?
+  provider     String
+  model        String
+  status       String
+  raw          Json
+  extracted    Json
+  durationMs   Int?
+  error        String?
+  createdAt    DateTime      @default(now())
+  receipt      GoodsReceipt?
+}
+
+// One physical unit in a delivery. Status changes only from AWAITING_QC (trigger).
+model ReceivedUnit {
+  id           String         @id @default(uuid())
+  receiptId    String
+  receipt      GoodsReceipt   @relation(fields: [receiptId], references: [id])
+  poLineId     String
+  poLine       PoLine         @relation(fields: [poLineId], references: [id])
+  serialNumber String?
+  // Trimmed, upper-cased; unique among units not returned (partial index "ReceivedUnit_serial_live" in SQL).
+  serialKey    String?
+  brand        String?
+  model        String?
+  status       UnitStatus     @default(AWAITING_QC)
+  inspections  QcInspection[]
+  asset        Asset?
+  createdAt    DateTime       @default(now())
+
+  @@index([status])
+}
+
+// Append-only: a re-check is a new row (D-28).
+model QcInspection {
+  id          String       @id @default(uuid())
+  unitId      String
+  unit        ReceivedUnit @relation(fields: [unitId], references: [id])
+  inspectorId String
+  inspectedAt DateTime     @default(now())
+  checklist   Json
+  result      QcResult
+  note        String?
+
+  @@index([unitId])
 }
