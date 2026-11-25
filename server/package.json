@@ -2,7 +2,9 @@
   "name": "rg-assets-api",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json && npm run copy:templates",
@@ -35,6 +37,7 @@
     "pg": "^8.22.0",
     "prisma": "^7.10.1",
     "puppeteer-core": "^25.3.0",
+    "qrcode": "^1.5.4",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.4.3"
   },
@@ -49,6 +52,7 @@
     "@types/node": "^26.1.1",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.20.0",
+    "@types/qrcode": "^1.5.5",
     "@types/supertest": "^7.2.1",
     "@types/swagger-ui-express": "^4.1.8",
     "supertest": "^7.2.2",
