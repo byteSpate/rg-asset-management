@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rising Group Assets — Guide by role</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  :root { --brand: #15a64d; --strong: #0e7a38; --deep: #0b4f27; --sun: #fcb813; --sun-tint: #fef4d8; --ink: #231f20; --muted: #675f5c; --line: #e5e2da; --ground: #f7f7f3; --tint: #e8f5ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.45; }
+  .cover { background: var(--deep); color: #fff; border-radius: 10px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative; overflow: hidden; }
+  .cover::after { content: ""; position: absolute; right: -40px; top: -105px; width: 170px; height: 170px; border: 14px solid var(--sun); border-radius: 50%; opacity: .9; }
+  .cover > div { max-width: 70%; }
+  .cover img { height: 44px; position: relative; z-index: 1; }
+  .cover h1 { margin: 0; font-size: 20pt; letter-spacing: .01em; position: relative; z-index: 1; }
+  .cover p { margin: 4px 0 0; color: #d6eadc; font-size: 10pt; position: relative; z-index: 1; }
+  .intro { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin: 12px 0 4px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; background: #fff; }
+  .box h3 { margin: 0 0 4px; font-size: 10pt; color: var(--deep); }
+  .box ul, .box ol { margin: 0; padding-left: 16px; }
+  .sun { background: var(--sun-tint); border-color: #f6dc96; }
+  table.accounts { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  table.accounts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  table.accounts td:last-child { font-family: "Courier New", monospace; font-weight: 700; }
+  .flow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 10px 0 4px; font-size: 8.4pt; }
+  .flow span.step { background: var(--tint); color: var(--deep); border-radius: 999px; padding: 3px 9px; font-weight: 600; }
+  .flow span.arrow { color: var(--muted); }
+  .role { border: 1px solid var(--line); border-radius: 10px; margin: 10px 0 0; break-inside: avoid; overflow: hidden; }
+  .role header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; background: var(--ground); border-bottom: 1px solid var(--line); padding: 7px 12px; }
+  .role header h2 { margin: 0; font-size: 12pt; color: var(--deep); }
+  .role header h2 .n { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%; background: var(--strong); color: #fff; font-size: 9pt; margin-right: 6px; vertical-align: 1px; }
+  .role header .acct { font-family: "Courier New", monospace; font-size: 8.8pt; color: var(--muted); }
+  .role .srs { padding: 5px 12px 0; font-size: 8.4pt; color: var(--strong); font-weight: 600; }
+  .role ol { margin: 4px 0 8px; padding-left: 28px; padding-right: 12px; }
+  .role li { margin: 2px 0; }
+  .role ul { margin: 2px 0; padding-left: 16px; }
+  b.btn { display: inline-block; font-weight: 700; color: var(--strong); background: var(--tint); border-radius: 4px; padding: 0 4px; font-size: 8.8pt; }
+  b.menu { font-weight: 700; color: var(--deep); }
+  .rules { break-inside: avoid; margin-top: 10px; background: var(--deep); color: #fff; border-radius: 10px; padding: 10px 14px; }
+  .rules h2 { margin: 0 0 4px; font-size: 11pt; color: var(--sun); }
+  .rules ul { margin: 0; padding-left: 16px; }
+  .page-break { break-before: page; }
+  footer { margin-top: 10px; font-size: 7.8pt; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div>
+    <h1>Guide by role</h1>
+    <p>Rising Group Assets · what each person does, where to click, and which SRS rule it covers</p>
+  </div>
+  <img src="LOGO_WHITE" alt="Rising Group">
+</div>
+
+<div class="intro">
+  <div class="box">
+    <h3>Everyone: getting started</h3>
+    <ul>
+      <li>Sign in with your work email and password.</li>
+      <li><b class="menu">Home</b> shows <b>Waiting for me</b>: everything that needs you, oldest first.</li>
+      <li>The bell shows your notifications. They also arrive by email.</li>
+      <li><b class="menu">My items</b> lists everything the company has handed to you.</li>
+    </ul>
+  </div>
+  <div class="box sun">
+    <h3>Demo accounts (password <span style="font-family:'Courier New',monospace">demo1234</span>)</h3>
+    <table class="accounts">
+      <tr><td>Employee</td><td>demo@employee.com</td></tr>
+      <tr><td>Department reviewer</td><td>demo@reviewer.com</td></tr>
+      <tr><td>HR</td><td>demo@hr.com</td></tr>
+      <tr><td>IT Manager</td><td>demo@itmanager.com</td></tr>
+      <tr><td>IT Officer</td><td>demo@itofficer.com</td></tr>
+      <tr><td>Procurement</td><td>demo@procurement.com</td></tr>
+      <tr><td>Store</td><td>demo@store.com</td></tr>
+      <tr><td>QC</td><td>demo@qc.com</td></tr>
+      <tr><td>Management</td><td>demo@management.com</td></tr>
+      <tr><td>System Administrator</td><td>demo@admin.com</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="flow">
+  <span class="step">Employee writes</span><span class="arrow">→</span>
+  <span class="step">Department check</span><span class="arrow">→</span>
+  <span class="step">IT decision</span><span class="arrow">→</span>
+  <span class="step">Quotations</span><span class="arrow">→</span>
+  <span class="step">PO sent</span><span class="arrow">→</span>
+  <span class="step">Store receives</span><span class="arrow">→</span>
+  <span class="step">QC + Asset Tag</span><span class="arrow">→</span>
+  <span class="step">Handover</span><span class="arrow">→</span>
+  <span class="step">Employee confirms</span>
+</div>
+<p style="margin:2px 0 0;font-size:8.4pt;color:var(--muted)">When the IT Manager picks "Give from the store", the request skips straight from the IT decision to the handover.</p>
+
+<section class="role">
+  <header><h2><span class="n">1</span>Employee</h2><span class="acct">demo@employee.com</span></header>
+  <div class="srs">SRS: every requisition starts as a letter from the form · after the IT decision the employee sees status only</div>
+  <ol>
+    <li><b class="menu">Requisitions</b> → <b class="btn">New requisition</b>. Fill in the item category, quantity, specification, purpose, urgency and needed-by date.</li>
+    <li><b class="btn">Save draft</b> to finish later, or <b class="btn">Submit requisition</b>. The system makes the letter (REQ-2026-0001); download it with <b class="btn">Letter PDF</b>.</li>
+    <li>Follow it under <b class="menu">Requisitions → Mine</b>. You see every step until the IT Manager decides. After that you only see <i>"Approved — your requisition is being processed"</i>, or <i>"Rejected"</i> with the reason. You never see vendors, quotations, POs or prices.</li>
+    <li>You can cancel only before the IT Manager decides: <b class="btn">Cancel requisition</b>.</li>
+    <li>When your item arrives, open <b class="menu">My items</b> and press <b class="btn">I have it</b>. That confirms the handover and completes your request.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">2</span>Department reviewer and HR</h2><span class="acct">demo@reviewer.com · demo@hr.com</span></header>
+  <div class="srs">SRS: department check · a rejection must give its reason</div>
+  <ol>
+    <li><b class="menu">Home → Waiting for me</b>, or <b class="menu">Requisitions → Department check</b>. You see your own department's requests.</li>
+    <li>Open one. You can read the letter and the <i>Who has had it</i> trail.</li>
+    <li><b class="btn">Approve</b> sends it to the IT Manager. <b class="btn">Reject</b> needs a reason, and the employee sees it.</li>
+    <li><b>HR</b> also checks requests from departments that have no other reviewer, so nothing gets stuck.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">3</span>IT Manager</h2><span class="acct">demo@itmanager.com</span></header>
+  <div class="srs">SRS: IT decision · approvals · only allowed staff see prices · useful life · retirement</div>
+  <ol>
+    <li><b>IT decision:</b> <b class="menu">Requisitions → IT decision</b>, open a request, choose one option and press <b class="btn">Confirm decision</b>:
+      <ul>
+        <li><b>Give from the store</b>: tick the free items; they're reserved for this request.</li>
+        <li><b>Buy it</b>: it goes to Procurement for quotations.</li>
+        <li><b>Reject</b>: a reason is required.</li>
+      </ul></li>
+    <li><b>Quotation approval:</b> on the requisition, check the comparison (the cheapest is marked), then <b class="btn">Approve choice</b>, or <b class="btn">Send back</b> with a note.</li>
+    <li><b>PO approval:</b> <b class="menu">Purchase orders</b> → open it and check the PDF → <b class="btn">Approve and email vendor</b>. It's emailed to the vendor automatically, with Procurement copied. Or <b class="btn">Send back</b>.</li>
+    <li>After the IT decision, only you can cancel a requisition, with a reason.</li>
+    <li><b class="menu">Items</b> → open an item to:
+      <ul>
+        <li><b class="btn">Confirm useful life</b></li>
+        <li><b class="btn">Retire</b> (it must be in the store; a reason is required; this can't be undone)</li>
+        <li><b class="btn">Correct a detail</b> (the reason is kept in the history)</li>
+        <li><b class="btn">Send for QC re-check</b></li>
+      </ul></li>
+    <li><b class="menu">Tracking</b>: every open request, who holds it, and days waiting. <b class="menu">Vendors</b> and <b class="menu">Categories</b>: the approved vendor list (vendors never log in), and each category's QC checklist, warranty and useful life.</li>
+    <li><b class="menu">Reports</b>: charts, and all reports as <b class="btn">Excel</b> or <b class="btn">PDF</b>.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">4</span>Procurement</h2><span class="acct">demo@procurement.com</span></header>
+  <div class="srs">SRS: vendors only from the approved list · quotations · PO · sending is one-shot and recorded</div>
+  <ol>
+    <li><b class="menu">Home → "Get quotations"</b>, or <b class="menu">Requisitions → Buying</b>.</li>
+    <li><b class="btn">Record a quotation</b> for each vendor: price, quantity, delivery time, warranty, validity, and the scanned quote if you have one.</li>
+    <li><b class="btn">Choose this one</b> (write why), then <b class="btn">Send choice for approval</b>.</li>
+    <li>When the choice is approved, the PO is drafted for you. <b class="menu">Purchase orders</b> → <b class="btn">Edit address and terms</b> → <b class="btn">Submit for approval</b>.</li>
+    <li>Once it's approved, the vendor is emailed once, with you copied. If sending failed, use <b class="btn">Retry sending</b>. A deliberate second email is <b class="btn">Resend</b>; it needs a reason and is logged. <b class="btn">Reopen quotations</b> if the PO must change before it's sent.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">5</span>Store Officer</h2><span class="acct">demo@store.com</span></header>
+  <div class="srs">SRS: record deliveries · invoice scan · nothing enters the store without QC</div>
+  <ol>
+    <li><b class="menu">Receiving</b> lists the POs the vendor has, with how many are still to come.</li>
+    <li>Open one. On a phone, <b>photograph the invoice</b> and press <b class="btn">Read the invoice</b>. Fields it filled are outlined in blue: check each against the paper.</li>
+    <li>Choose <b>How many arrived?</b> (part deliveries are fine) and type each unit's serial, brand and model. <b class="btn">Copy brand and model from #1 to all</b> saves typing.</li>
+    <li>Press <b class="btn">Record N units</b>. You get a GRN (GRN-2026-0001), and QC is told automatically.</li>
+    <li>If QC fails a unit, the PO comes back to your list for the replacement. <b class="btn">Print labels</b> prints the tag stickers once units pass QC (A4, 24 per sheet, with QR codes).</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">6</span>QC Officer</h2><span class="acct">demo@qc.com</span></header>
+  <div class="srs">SRS: every unit is inspected against its checklist · an Asset Tag is issued on pass</div>
+  <ol>
+    <li><b class="menu">QC</b> lists each delivered unit, oldest first. Open one and tick each checklist item.</li>
+    <li><b class="btn">Pass</b>: the item gets its <b>Asset Tag</b> (RG-AST-00001), its warranty starts, and it's reserved for the request. Then <b class="btn">Print label</b>.</li>
+    <li><b class="btn">Fail…</b>: write what's wrong. The unit goes back to the vendor, and Procurement and the Store are told.</li>
+    <li><b>Re-checks:</b> when the IT Manager sends an item back to you, open it from <i>Waiting for me</i> and use <b class="btn">Record QC re-check</b>. A fail retires the item.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">7</span>IT Officer</h2><span class="acct">demo@itofficer.com</span></header>
+  <div class="srs">SRS: no handover without an Asset Tag · return and reassign · employees who leave</div>
+  <ol>
+    <li><b class="menu">Home → "Hand over"</b> opens the requisition. The <b>Hand over to [name]</b> panel lists each reserved item.</li>
+    <li>Pick the condition, add a note, and press <b class="btn">Hand over</b>. The employee is asked to confirm. The last handover completes the request.</li>
+    <li><b class="menu">Items</b> → open an item:
+      <ul>
+        <li><b class="btn">Take back</b>: record its condition; it returns to the store.</li>
+        <li><b class="btn">Give to someone</b>: find the person by name or ID Code. This is how you reassign an item.</li>
+        <li><b class="btn">Correct handover</b>: use it when the item went to the wrong person. Both records stay, marked as a correction.</li>
+        <li><b class="btn">Mark as checked</b>: for items returned automatically from a leaver.</li>
+      </ul></li>
+    <li><b>Leavers:</b> when the admin deactivates someone, their items show as <i>"needs check"</i> and you get a task to collect them.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">8</span>Management</h2><span class="acct">demo@management.com</span></header>
+  <div class="srs">SRS: see everything: every stage, the current holder, days waiting (read-only)</div>
+  <ol>
+    <li><b class="menu">Tracking</b>: every request, the stage it's at, who has it, and for how many days.</li>
+    <li><b class="menu">Reports</b>:
+      <ul>
+        <li>charts: days per stage, QC by vendor, warranties ending, purchases by vendor</li>
+        <li>the 8 reports in Excel or PDF, including <b>Pilot measures</b></li>
+      </ul></li>
+    <li>Emails: a daily digest of stuck requests, and a weekly summary every Sunday.</li>
+  </ol>
+</section>
+
+<section class="role">
+  <header><h2><span class="n">9</span>System Administrator</h2><span class="acct">demo@admin.com</span></header>
+  <div class="srs">SRS: users, roles, permissions, settings, go-live set-up</div>
+  <ol>
+    <li><b class="menu">Users</b>:
+      <ul>
+        <li><b class="btn">New user</b>, or <b class="btn">Import staff</b> from Excel, then send invites in batches of 25.</li>
+        <li>Open a user to change their role, or give or remove individual permissions.</li>
+        <li><b class="btn">Deactivate</b> someone who leaves. The app refuses if they're the only person who can do a step.</li>
+      </ul></li>
+    <li><b class="menu">Departments</b>, <b class="menu">Categories</b>, <b class="menu">Settings</b>: warranty reminder days, the stuck threshold, tag and ID formats, and the PO delivery address. Settings also lists set-up gaps.</li>
+    <li><b class="menu">Go-live import</b>: <b>Vendors</b> first, then <b>Existing items</b> with their current holders. Each file is checked first, then imported all at once.</li>
+  </ol>
+</section>
+
+<div class="rules">
+  <h2>Rules the app enforces for everyone (SRS §6)</h2>
+  <ul>
+    <li>Employees never see prices or vendors, even if someone tries to grant it.</li>
+    <li>Nothing is ever deleted. Mistakes are fixed with a recorded correction.</li>
+    <li>No item enters the store without passing QC, and nothing is handed over without an Asset Tag.</li>
+    <li>Every step records who did it and when, and the history is never deleted.</li>
+  </ul>
+</div>
+
+<div class="box" style="margin-top:10px;break-inside:avoid">
+  <h3>Try one full purchase in 10 minutes</h3>
+  Sign in with the demo accounts in this order:
+  <b>employee</b> (write) → <b>reviewer</b> (approve) → <b>itmanager</b> (Buy it) → <b>procurement</b> (two quotations, choose one) → <b>itmanager</b> (approve the choice) → <b>procurement</b> (submit the PO) → <b>itmanager</b> (approve and email) → <b>store</b> (receive) → <b>qc</b> (pass) → <b>itofficer</b> (hand over) → <b>employee</b> (I have it).
+</div>
+
+<footer>Rising Group Assets · pilot · prepared by Bytespate · demo accounts work only on the local demo, never on the pilot system</footer>
+</body>
+</html>
