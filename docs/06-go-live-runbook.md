@@ -9,6 +9,7 @@ Each step says who does it and how to check it worked. Nothing here deletes data
 |---|---|
 | All tests pass | `cd server && npm test && npm run test:int`, then `cd client && npm test` |
 | Branches merged | Merge `p1-requisitions` → … → `p6-hardening` into `main` in order. Each branch is stacked on the one before it. |
+| How it deploys | `server/vercel.json` turns off automatic deploys from `main`. Deploy each project on purpose (`vercel --prod` from `server/` and `client/`, or Promote in the Vercel dashboard). Crons run only on the production deployment. |
 | The client has signed off the defaults | §8 open points: approvers, the warranty days, the tag and ID formats, the stuck threshold |
 
 ## 1. Hosting (Bytespate)
@@ -51,9 +52,9 @@ Check: open `/api/jobs/heartbeat` with `Authorization: Bearer $CRON_SECRET`. It 
 cd server && DATABASE_URL=$DIRECT_URL npx prisma migrate deploy
 ```
 
-This applies migrations `0001_init` to `0008_assignment_facts`. They create the never-delete triggers. `src/test/hardening/never-delete.int.test.ts` is the guarantee that every history table has one.
+This applies migrations `0001_init` to `0009_never_delete_people_files`. They create the never-delete triggers. `src/test/hardening/never-delete.int.test.ts` is the guarantee that every history table has one.
 
-Check: `select count(*) from "_prisma_migrations"` returns 8.
+Check: `select count(*) from "_prisma_migrations"` returns 9.
 
 Then create the departments, the default categories and the first System Administrator. It is safe to run again: nothing is created twice, and an existing admin's password is never reset.
 
@@ -78,10 +79,10 @@ Every email goes to `MAIL_REDIRECT_TO`. The subject shows who it would have gone
 4. Run the smoke test against staging:
 
    ```bash
-   CHROME_EXECUTABLE_PATH=… SMOKE_URL=https://staging… SMOKE_PASSWORD=… node scripts/smoke.mjs
+   CHROME_EXECUTABLE_PATH=… SMOKE_URL=https://staging… SMOKE_EMAILS=a@…,b@… SMOKE_PASSWORD=… node scripts/smoke.mjs
    ```
 
-   This needs the demo users. Don't seed them on the pilot database. Run it on staging only.
+   Use rehearsal accounts, one per role, that have already signed in once and share a password. The demo seed refuses any database that isn't `*_test` or `*_local`, so demo users never reach staging or the pilot.
 5. Open the Pilot measures report. Everything reads 0 or "—" except what you just did.
 
 ## 4. Settings (System Administrator, in the app)
@@ -92,7 +93,7 @@ Every email goes to `MAIL_REDIRECT_TO`. The subject shows who it would have gone
   - the tag and user-code prefixes (before any import)
   - the PO delivery address
 - **Categories:** check the six defaults. Fill in the useful life and warranty defaults, and each category's QC checklist.
-- **Departments:** create the departments. Each one needs a reviewer, or HR covers it (D-05). The Settings health check lists the gaps.
+- **Departments:** add any that `SEED_DEPARTMENTS` (§2) didn't create. Each one needs a reviewer, or HR covers it (D-05). The Settings health check lists the gaps.
 
 ## 5. Go-live imports (go-live week only)
 
@@ -143,6 +144,8 @@ The two numbers on each line must match. Keep backups for the whole pilot. Turn 
 - [ ] The IT Manager knows the daily 15-minute check-in (05 §4).
 
 ## 9. During the pilot
+
+- **If staging ran the P5 build's crons:** the reminder key changed in P6 (it now includes the warranty end date), so on the first run after upgrading, warranties already inside a reminder window are reminded once more. A fresh pilot database is unaffected.
 
 - **Hotfixes** go out outside working hours, with migrations that only add.
 - **Never delete a row** to fix a mistake. Use the corrections in the app:

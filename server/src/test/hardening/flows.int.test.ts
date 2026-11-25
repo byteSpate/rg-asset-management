@@ -23,8 +23,9 @@ const ok = [{ item: "Powers on", ok: true }]
 const bad = [{ item: "Powers on", ok: false }]
 
 /** The stage history is one unbroken line: each entry starts when the previous one ended; at most one is open. */
-async function expectCleanHistory(reqId: string, last: string) {
+async function expectCleanHistory(reqId: string, last: string, path?: string[]) {
   const entries = await prisma.requisitionStageEntry.findMany({ where: { requisitionId: reqId }, orderBy: { enteredAt: "asc" } })
+  if (path) expect(entries.map((e) => e.stage)).toEqual(path)
   for (let i = 1; i < entries.length; i++) expect(entries[i]!.enteredAt.getTime(), `entry ${i}`).toBe(entries[i - 1]!.leftAt!.getTime())
   expect(entries.filter((e) => !e.leftAt).length).toBeLessThanOrEqual(1)
   const req = await prisma.requisition.findUniqueOrThrow({ where: { id: reqId } })
@@ -54,7 +55,7 @@ describe("full flows (P6)", () => {
     const w = await handoverWorld(1)
     const a = await handover(w.reqId, w.ito.id, { assetId: w.assets[0]!.id, conditionOut: "NEW" })
     await acknowledge(a.id, w.emp.id)
-    await expectCleanHistory(w.reqId, "CLOSED")
+    await expectCleanHistory(w.reqId, "CLOSED", ["DRAFT", "DEPT_REVIEW", "IT_DECISION", "AWAITING_HANDOVER"])
   })
 
   it("purchase, happy: quotes → PO sent → received → QC pass → handover → closed", async () => {
@@ -63,7 +64,7 @@ describe("full flows (P6)", () => {
     for (const u of r.units) await inspect(u.id, w.qc.id, { checklist: ok, result: "PASS" })
     const items = await prisma.asset.findMany({ where: { reservedForRequisitionId: w.reqId } })
     for (const it of items) await handover(w.reqId, w.ito.id, { assetId: it.id, conditionOut: "NEW" })
-    await expectCleanHistory(w.reqId, "CLOSED")
+    await expectCleanHistory(w.reqId, "CLOSED", ["DRAFT", "DEPT_REVIEW", "IT_DECISION", "QUOTATION", "QUOTE_APPROVAL", "PO_DRAFT", "PO_APPROVAL", "AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER"])
     expect((await prisma.purchaseOrder.findUniqueOrThrow({ where: { id: w.poId } })).status).toBe("RECEIVED")
   })
 
@@ -74,7 +75,7 @@ describe("full flows (P6)", () => {
     const r2 = await receive(w.poId, w.store.id, { units: [{ serialNumber: "G2" }] })
     const { asset } = await inspect(r2.units[0]!.id, w.qc.id, { checklist: ok, result: "PASS" })
     await handover(w.reqId, w.ito.id, { assetId: asset!.id, conditionOut: "NEW" })
-    await expectCleanHistory(w.reqId, "CLOSED")
+    await expectCleanHistory(w.reqId, "CLOSED", ["DRAFT", "DEPT_REVIEW", "IT_DECISION", "QUOTATION", "QUOTE_APPROVAL", "PO_DRAFT", "PO_APPROVAL", "AWAITING_DELIVERY", "QC", "AWAITING_DELIVERY", "QC", "AWAITING_HANDOVER"])
     expect((await prisma.purchaseOrder.findUniqueOrThrow({ where: { id: w.poId } })).status).toBe("RECEIVED")
   })
 

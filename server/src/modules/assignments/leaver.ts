@@ -15,6 +15,7 @@ const OPEN_STAGES = ["DRAFT", "DEPT_REVIEW", "IT_DECISION", "QUOTATION", "QUOTE_
  * transaction and can't email after commit.
  */
 export async function onLeaver(tx: Prisma.TransactionClient, userId: string, actorId: string): Promise<void> {
+  const returned: string[] = []
   const open = await tx.assetAssignment.findMany({ where: { userId, returnedAt: null }, include: { asset: { select: { id: true, assetTag: true } } } })
   for (const a of open) {
     await tx.$queryRaw`SELECT id FROM "Asset" WHERE id = ${a.assetId} FOR UPDATE`
@@ -23,13 +24,14 @@ export async function onLeaver(tx: Prisma.TransactionClient, userId: string, act
     if (!still) continue
     await closeOpen(tx, still, actorId, { conditionIn: "UNKNOWN", note: "returned on leaving", reason: "LEFT_COMPANY" })
     await tx.asset.update({ where: { id: a.assetId }, data: { needsCheck: true } })
+    returned.push(a.asset.assetTag)
     await writeAudit(tx, { entity: "ASSET", entityId: a.assetId, action: "RETURN", changedBy: actorId, after: { from: userId, reason: "LEFT_COMPANY" } })
   }
-  if (open.length > 0) {
+  if (returned.length > 0) {
     await emitNotification(tx, {
       userIds: await holdersOf("assignment.manage"), kind: "LEAVER_ITEMS",
-      title: `Collect and check ${open.length} item${open.length === 1 ? "" : "s"} from a leaver`,
-      body: open.map((a) => a.asset.assetTag).join(", "), link: "/items?status=needs-check",
+      title: `Collect and check ${returned.length} item${returned.length === 1 ? "" : "s"} from a leaver`,
+      body: returned.join(", "), link: "/items?status=needs-check",
     })
   }
   const reqs = await tx.requisition.findMany({ where: { requesterId: userId, stage: { in: [...OPEN_STAGES] } }, select: { id: true } })

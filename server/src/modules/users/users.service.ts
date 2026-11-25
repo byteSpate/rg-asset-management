@@ -216,6 +216,11 @@ export async function deactivateUser(id: string, actorId: string): Promise<void>
     await tx.user.update({ where: { id }, data: { isActive: false, deactivatedAt: new Date(), deactivatedBy: actorId } })
     for (const hook of hooks) await hook(tx, id, actorId)
     await writeAudit(tx, { entity: "USER", entityId: id, action: "DEACTIVATE", changedBy: actorId })
+  }).catch((err: unknown) => {
+    // A handover to this person at the same moment can deadlock with the leaver flow; Postgres aborts one side (P6 review).
+    const code = (err as { code?: string }).code
+    if (code === "P2034" || /deadlock/i.test(String((err as Error).message))) throw new AppError(409, "Something changed for this person at the same moment. Try again.")
+    throw err
   })
   await revokeAllUserTokens(id)
   invalidateAccess(id)
