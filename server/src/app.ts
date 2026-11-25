@@ -18,6 +18,7 @@ import { receiptRoutes, receivingRoutes } from "./modules/receiving/receiving.ro
 import qcRoutes from "./modules/qc/qc.routes"
 import { assetRoutes, receiptLabelRoutes } from "./modules/assets/asset.routes"
 import assignmentRoutes from "./modules/assignments/assignment.routes"
+import reportRoutes from "./modules/reports/reports.routes"
 import { quotationRoutes, requisitionQuotationRoutes } from "./modules/quotations/quotation.routes"
 import departmentRoutes from "./modules/departments/departments.routes"
 import healthRoutes from "./modules/health/health.routes"
@@ -59,6 +60,7 @@ const mounts: [string, Router][] = [
   ["/api/receipts", receiptLabelRoutes],
   ["/api/assets", assetRoutes],
   ["/api", assignmentRoutes],
+  ["/api/reports", reportRoutes],
   ["/api/vendors", vendorRoutes],
   ["/api/notifications", notificationRoutes],
   ["/api/uploads", uploadRoutes],

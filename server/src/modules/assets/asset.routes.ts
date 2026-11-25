@@ -5,6 +5,8 @@ import { requireAuth } from "../../middleware/requireAuth"
 import { requirePermission } from "../../middleware/requirePermission"
 import { validate } from "../../middleware/validate"
 import { inspectSchema } from "../qc/qc.validators"
+import { dhakaDateKey } from "../../core/clock"
+import { escapeHtml as e, renderLetterhead, renderPdf } from "../../core/pdf"
 import { assetLabels, clearNeedsCheck, correctAsset, getAsset, getAssetHistory, labelsPdf, listAssets, myItems, receiptLabels, recheck, requestRecheck, retire, setUsefulLife } from "./asset.service"
 
 const idParam = z.object({ id: z.string().min(1) })
@@ -57,6 +59,22 @@ assetRoutes.get("/:id", requireAuth, requirePermission(), validate({ params: idP
 assetRoutes.get("/:id/history", requireAuth, requirePermission(), validate({ params: idParam }), async (req, res, next) => {
   try {
     res.json({ events: await getAssetHistory(id(req), me(req)) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+/** Report 7: one item's history, printable (the item page prints too). */
+assetRoutes.get("/:id/history.pdf", requireAuth, requirePermission(), validate({ params: idParam }), async (req, res, next) => {
+  try {
+    const [asset, events] = await Promise.all([getAsset(id(req), me(req)), getAssetHistory(id(req), me(req))])
+    const rows = events.map((ev) => `<tr><td>${e(dhakaDateKey(new Date(ev.at)))}</td><td>${e(ev.title)}${ev.detail ? `<br><span style="color:#5b6475">${e(ev.detail)}</span>` : ""}</td><td>${e(ev.actorName ?? "")}</td></tr>`).join("")
+    const facts = [["Item", asset.name], ["Category", asset.categoryName], ["Serial no.", asset.serialNumber ?? "—"], ["Status", asset.status], ["Held by", asset.holder ? `${asset.holder.fullName} (${asset.holder.idCode})` : "Nobody (in the store)"], ["Warranty ends", asset.warrantyEnd ?? "—"]]
+    const body = `<table style="width:100%;font-size:9pt;margin-bottom:12px">${facts.map(([k, v]) => `<tr><td style="color:#5b6475;width:30%">${e(k!)}</td><td>${e(v!)}</td></tr>`).join("")}</table>
+      <table style="width:100%;border-collapse:collapse;font-size:9pt"><thead><tr><th align="left">Date</th><th align="left">What happened</th><th align="left">By</th></tr></thead><tbody>${rows}</tbody></table>`
+    res.setHeader("Content-Type", "application/pdf")
+    res.setHeader("Content-Disposition", `inline; filename="${asset.assetTag}-history.pdf"`)
+    res.send(await renderPdf(renderLetterhead(`${asset.assetTag} history`, body), { format: "A4", printBackground: true, margin: { top: "14mm", right: "14mm", bottom: "16mm", left: "14mm" } }))
   } catch (err) {
     next(err)
   }
