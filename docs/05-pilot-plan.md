@@ -16,7 +16,7 @@ days for one developer working with AI help, and they assume the HRMS code copie
 | **P3 Receiving and QC** ✅ built 2026-11-25 (branch `p3-receiving-qc`) | GRN with invoice photo; OCR scan + review; partial deliveries; QC checklist pass/fail; Asset Tag creation; reserve; tag label PDF with QR | New + HRMS media | 4–5 |
 | **P4 Item life** ✅ built 2026-11-25 (branch `p4-item-life`) | Handover / acknowledge / return / reassign; item history page; warranty + useful life; leaver auto-return and deactivation guard; retire; corrections (D-28); reminder and stuck jobs | HRMS assignments/status/access (Adapt) | 4–5 |
 | **P5 Reports and go-live tooling** ✅ built 2026-11-25 (branch `p5-reports-golive`) | 8 reports PDF/XLSX; go-live import (users, vendors, existing items with holders); Management digest | HRMS export/import (Copy) | 3 |
-| **P6 Hardening** | Per-role permission test sweep; never-delete triggers verified; full flow tests (4 branches); Playwright smoke test; staging rehearsal with `MAIL_MODE=redirect`; backup/restore drill | — | 3 |
+| **P6 Hardening** ✅ built 2026-11-25 (branch `p6-hardening`) | Per-role permission test sweep; never-delete triggers verified; full flow tests (4 branches); Playwright smoke test; staging rehearsal with `MAIL_MODE=redirect`; backup/restore drill | — | 3 |
 
 Total ≈ **26–31 working days** before pilot day 1. If the date is tight, P5 reports (other than the
 register and tracking) and part of P6 can ship during pilot week 1. P1–P4 can't, because the
