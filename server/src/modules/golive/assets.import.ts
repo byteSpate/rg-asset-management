@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto"
+
 import prisma from "../../config/prisma"
-import { writeAudit } from "../../core/audit"
-import { nextNumber } from "../../core/ids"
 import { cellText, isValidIsoDate } from "../../core/import/import.cells"
 import { runCommit, runPreview, type ImportSpec } from "../../core/import/import.run"
 import type { ColumnSpec, ImportPreview, ParsedRow, RowIssue } from "../../core/import/import.types"
@@ -121,6 +121,14 @@ const spec: ImportSpec<AssetImportRow> = {
       const taken = new Set(clash)
       for (const r of rows) { const val = r[field]; if (val && taken.has(key(val))) add(r, column, `${val} is already in the system`) }
     }
+    // M1: a tag in our own series may not jump far ahead of it (a typo would move the series for good).
+    const prefix = await getSetting("format.assetTagPrefix")
+    const counter = (await prisma.idCounter.findUnique({ where: { id: "AST" } }))?.value ?? 0
+    const inSeries = new RegExp(`^${prefix.replace(/-/g, "\\-")}-(\\d+)$`)
+    for (const r of rows) {
+      const m = r.tag?.match(inSeries)
+      if (m && Number(m[1]) > counter + rows.length + 1000) add(r, "Asset Tag", `${r.tag} is far ahead of the series (next is ${prefix}-${String(counter + 1).padStart(5, "0")}). Check for a typo.`)
+    }
     for (const r of rows) {
       const c = cat.get(r.category.toLowerCase())
       if (!c) add(r, "Category", `No active category called "${r.category}"`)
@@ -140,6 +148,8 @@ const spec: ImportSpec<AssetImportRow> = {
     }
     return issues
   },
+  // One commit must finish inside Vercel's 60 s with the database a network hop away (P5 review I2).
+  maxRows: 500,
   summarise: (rows) => ({ items: rows.length, withHolder: rows.filter((r) => r.holderCode).length, newTags: rows.filter((r) => !r.tag).length }),
 }
 
@@ -161,26 +171,35 @@ export function commitAssetImport(buffer: Buffer, fileName: string, actorId: str
         await tx.idCounter.upsert({ where: { id: "AST" }, update: {}, create: { id: "AST", value: 0 } })
         await tx.$executeRaw`UPDATE "IdCounter" SET "value" = GREATEST("value", ${highest}) WHERE "id" = 'AST'`
       }
-      let assigned = 0
-      const now = new Date()
-      for (const r of rows) {
-        const purchase = r.purchaseDate ? new Date(`${r.purchaseDate}T00:00:00+06:00`) : null
-        const a = await tx.asset.create({
-          data: {
-            assetTag: r.tag ?? (await nextNumber(tx, "AST")), categoryId: r.categoryId!, name: r.name, brand: r.brand, model: r.model, serialNumber: r.serial,
-            source: "GO_LIVE_IMPORT", vendorId: r.vendorId, purchaseCost: r.cost == null ? null : new Prisma.Decimal(r.cost), purchaseDate: purchase,
-            warrantyMonths: r.warrantyMonths, warrantyStart: r.warrantyMonths != null ? purchase : null,
-            warrantyEnd: r.warrantyMonths != null && purchase ? addMonthsDhaka(purchase, r.warrantyMonths) : null,
-            usefulLifeMonths: r.usefulLifeMonths, location: r.location,
-          },
-        })
-        if (r.holderId) {
-          await tx.assetAssignment.create({ data: { assetId: a.id, userId: r.holderId, assignedBy: actorId, conditionOut: r.condition, issueNote: "go-live import", acknowledgedAt: now } })
-          assigned++
-        }
-        await writeAudit(tx, { entity: "ASSET", entityId: a.id, action: "IMPORT", changedBy: actorId, after: { assetTag: a.assetTag, holder: r.holderCode } })
+      // Reserve every new tag number in one statement instead of one counter call per row.
+      const needed = rows.filter((r) => !r.tag).length
+      let next = 0
+      if (needed > 0) {
+        await tx.idCounter.upsert({ where: { id: "AST" }, update: {}, create: { id: "AST", value: 0 } })
+        const [{ value }] = await tx.$queryRaw<{ value: number }[]>`UPDATE "IdCounter" SET "value" = "value" + ${needed} WHERE "id" = 'AST' RETURNING "value"`
+        next = value - needed
       }
+      const now = new Date()
+      const assets: Prisma.AssetCreateManyInput[] = []
+      const assignments: Prisma.AssetAssignmentCreateManyInput[] = []
+      for (const r of rows) {
+        const id = randomUUID()
+        const purchase = r.purchaseDate ? new Date(`${r.purchaseDate}T00:00:00+06:00`) : null
+        const assetTag = r.tag ?? `${prefix}-${String(++next).padStart(5, "0")}`
+        assets.push({
+          id, assetTag, categoryId: r.categoryId!, name: r.name, brand: r.brand, model: r.model, serialNumber: r.serial,
+          source: "GO_LIVE_IMPORT", vendorId: r.vendorId, purchaseCost: r.cost == null ? null : new Prisma.Decimal(r.cost), purchaseDate: purchase,
+          warrantyMonths: r.warrantyMonths, warrantyStart: r.warrantyMonths != null ? purchase : null,
+          warrantyEnd: r.warrantyMonths != null && purchase ? addMonthsDhaka(purchase, r.warrantyMonths) : null,
+          usefulLifeMonths: r.usefulLifeMonths, location: r.location,
+        })
+        if (r.holderId) assignments.push({ assetId: id, userId: r.holderId, assignedBy: actorId, conditionOut: r.condition, issueNote: "go-live import", acknowledgedAt: now })
+      }
+      await tx.asset.createMany({ data: assets })
+      if (assignments.length) await tx.assetAssignment.createMany({ data: assignments })
+      await tx.auditLog.createMany({ data: assets.map((a, i) => ({ entity: "ASSET", entityId: a.id!, action: "IMPORT", changedBy: actorId, after: { assetTag: a.assetTag, holder: rows[i]!.holderCode } })) })
+      const assigned = assignments.length
       return { created: rows.length, assigned }
-    }, { timeout: 60_000 })
+    }, { timeout: 45_000 })
   )
 }

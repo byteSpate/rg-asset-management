@@ -25,6 +25,22 @@ export interface ReportTable {
   totals?: Record<string, Cell>
 }
 
+/**
+ * Each unit's very first inspection, when that falls in [gte, lt). A later re-check (D-28) of a unit
+ * inspected before the window is never counted as a first inspection (P5 review I1).
+ */
+export async function firstInspections(gte: Date, lt: Date) {
+  const inWindow = await prisma.qcInspection.findMany({ where: { inspectedAt: { gte, lt } }, select: { unitId: true } })
+  const unitIds = [...new Set(inWindow.map((i) => i.unitId))]
+  const all = await prisma.qcInspection.findMany({
+    where: { unitId: { in: unitIds } }, orderBy: [{ inspectedAt: "asc" }, { id: "asc" }],
+    include: { unit: { select: { receipt: { select: { po: { select: { vendorName: true, vendor: { select: { name: true } } } } } } } } },
+  })
+  const first = new Map<string, (typeof all)[number]>()
+  for (const i of all) if (!first.has(i.unitId)) first.set(i.unitId, i)
+  return [...first.values()].filter((i) => i.inspectedAt >= gte && i.inspectedAt < lt)
+}
+
 export const REPORT_KEYS = ["register", "holders", "ageing", "warranty", "useful-life", "purchases", "qc"] as const
 export type ReportKey = (typeof REPORT_KEYS)[number]
 
@@ -169,14 +185,9 @@ async function purchases(f: ReportFilters, now: Date): Promise<ReportTable> {
 
 async function qc(f: ReportFilters, now: Date): Promise<ReportTable> {
   const r = range(f, now)
-  const inspections = await prisma.qcInspection.findMany({
-    where: { inspectedAt: { gte: r.gte, lt: r.lt } }, orderBy: { inspectedAt: "asc" },
-    include: { unit: { select: { receipt: { select: { po: { select: { vendorName: true, vendor: { select: { name: true } } } } } } } } },
-  })
-  const first = new Map<string, (typeof inspections)[number]>()
-  for (const i of inspections) if (!first.has(i.unitId)) first.set(i.unitId, i) // re-checks are not counted
+  const first = await firstInspections(r.gte, r.lt)
   const by = new Map<string, { vendor: string; passed: number; failed: number }>()
-  for (const i of first.values()) {
+  for (const i of first) {
     const name = i.unit.receipt.po.vendorName ?? i.unit.receipt.po.vendor.name
     const row = by.get(name) ?? { vendor: name, passed: 0, failed: 0 }
     if (i.result === "PASS") row.passed += 1

@@ -23,6 +23,8 @@ export interface ImportSpec<T> {
   /** Cross-row and database checks the row-by-row pass cannot see. */
   validateAll?(rows: T[]): Promise<RowIssue[]>
   summarise?(rows: T[]): Record<string, number>
+  /** A lower cap than MAX_IMPORT_ROWS, when one row costs more work (go-live items). */
+  maxRows?: number
 }
 
 /** Row 1 is the header, so a whole-file problem is reported against it. */
@@ -95,10 +97,11 @@ export async function runPreview<T>(
   spec: ImportSpec<T>
 ): Promise<ImportPreview<T>> {
   const parsed = await parseSheet(buffer, fileName)
-  if (parsed.length > MAX_IMPORT_ROWS) {
+  const cap = spec.maxRows ?? MAX_IMPORT_ROWS
+  if (parsed.length > cap) {
     throw new AppError(
       400,
-      `This file has too many rows. Split it into files of ${MAX_IMPORT_ROWS.toLocaleString("en-US")} rows or less.`
+      `This file has too many rows. Split it into files of ${cap.toLocaleString("en-US")} rows or less.`
     )
   }
   const present = presentHeaders(parsed)

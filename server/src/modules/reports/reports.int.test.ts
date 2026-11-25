@@ -73,3 +73,20 @@ describe("reports", () => {
     expect(q.rows).toEqual([{ vendor: "Star Tech", passed: 1, failed: 1, passRate: "50%" }])
   })
 })
+
+describe("P5 review fixes (reports)", () => {
+  it("I1: a recent re-check is not counted as a first inspection", async () => {
+    const w = await sentWorld(1)
+    const r = await receive(w.poId, w.store.id, { units: [{ serialNumber: "RC1" }] })
+    await inspect(r.units[0]!.id, w.qc.id, { checklist: [{ item: "Powers on", ok: true }], result: "PASS" })
+    // The pass happened long ago; a re-check failed last week.
+    await prisma.$executeRaw`ALTER TABLE "QcInspection" DISABLE TRIGGER "QcInspection_no_update_delete"`
+    await prisma.qcInspection.updateMany({ data: { inspectedAt: new Date("2026-01-01T06:00:00Z") } })
+    await prisma.$executeRaw`ALTER TABLE "QcInspection" ENABLE TRIGGER "QcInspection_no_update_delete"`
+    await prisma.qcInspection.create({ data: { unitId: r.units[0]!.id, inspectorId: w.qc.id, checklist: [], result: "FAIL", note: "re-check" } })
+    const q = await runReport("qc", {}, w.itm.id, new Date())
+    expect(q.rows).toEqual([])
+    const { dashboardCharts } = await import("./charts")
+    expect((await dashboardCharts(w.itm.id)).qcByVendor).toEqual([])
+  })
+})

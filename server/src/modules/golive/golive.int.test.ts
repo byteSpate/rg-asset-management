@@ -87,3 +87,31 @@ describe("go-live import", () => {
     expect(dup.issues.map((i) => i.column)).toEqual(["Name"])
   })
 })
+
+describe("P5 review fixes", () => {
+  it("I2: a 400-row item import with holders commits well inside Vercel's limit, one counter round trip", async () => {
+    const w = await world()
+    const rows = Array.from({ length: 400 }, (_, i) => row({ Category: "Laptop", Name: `Laptop ${i}`, Serial: `BULK-${i}`, "Purchase date": "2025-06-01", "Warranty months": "12", "Holder ID Code": i % 2 ? "RG-1042" : "" }))
+    const started = Date.now()
+    const r = await commitAssetImport(csv(ITEM_HEADERS, rows), "bulk.csv", w.admin.id)
+    const ms = Date.now() - started
+    expect(r).toEqual({ created: 400, assigned: 200 })
+    expect(ms).toBeLessThan(8000)
+    expect(await prisma.auditLog.count({ where: { action: "IMPORT", entity: "ASSET" } })).toBe(400)
+    const tags = (await prisma.asset.findMany({ select: { assetTag: true }, orderBy: { assetTag: "asc" } })).map((a) => a.assetTag)
+    expect(tags[0]).toBe("RG-AST-00001")
+    expect(tags[399]).toBe("RG-AST-00400")
+  }, 60_000)
+
+  it("I2: an item file over 500 rows is refused with a clear message (one import must fit in one 60 s request)", async () => {
+    await world()
+    const rows = Array.from({ length: 501 }, (_, i) => row({ Category: "Chair", Name: `Chair ${i}` }))
+    await expect(previewAssetImport(csv(ITEM_HEADERS, rows), "big.csv")).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining("500") })
+  })
+
+  it("M1: an in-series tag far beyond the counter is a row issue, not a 500 or a jump in the series", async () => {
+    await world()
+    const p = await previewAssetImport(csv(ITEM_HEADERS, [row({ Category: "Chair", Name: "Chair", "Asset Tag": "RG-AST-3000000000" })]), "x.csv")
+    expect(p.issues.map((i) => i.column)).toEqual(["Asset Tag"])
+  })
+})
