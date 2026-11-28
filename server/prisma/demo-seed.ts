@@ -12,6 +12,7 @@
  */
 import "dotenv/config"
 
+import { assertDemoDatabase } from "./demo-guard"
 import prisma from "../src/config/prisma"
 import type { Role } from "../src/generated/prisma/enums"
 import { generateTemporaryPassword, hashPassword } from "../src/modules/auth/auth.utils"
@@ -31,8 +32,7 @@ const PEOPLE: { email: string; fullName: string; idCode: string; role: Role; dep
 ]
 
 export async function main(): Promise<void> {
-  const db = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1)
-  if (!/_(test|local)$/.test(db)) throw new Error(`Refusing to seed demo data into "${db}". Use a *_test or *_local database.`)
+  assertDemoDatabase(process.env.DATABASE_URL, process.env.DEMO_SEED_DATABASE)
 
   const deptIds = new Map<string, string>()
   for (const d of [{ code: "IT", name: "Information Technology" }, { code: "HR", name: "Human Resources" }, { code: "SALES", name: "Sales" }]) {

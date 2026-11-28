@@ -9,6 +9,7 @@
  */
 import "dotenv/config"
 
+import { assertDemoDatabase } from "./demo-guard"
 import prisma from "../src/config/prisma"
 import { hashPassword } from "../src/modules/auth/auth.utils"
 import { handover } from "../src/modules/assignments/assignment.service"
@@ -20,8 +21,7 @@ import { createDraft, deptDecide, itDecide, moveStage, submit } from "../src/mod
 import { createVendor } from "../src/modules/vendors/vendors.service"
 
 export async function main(): Promise<void> {
-  const db = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1)
-  if (!/_(test|local)$/.test(db)) throw new Error(`Refusing to add demo activity to "${db}". Use a *_test or *_local database.`)
+  assertDemoDatabase(process.env.DATABASE_URL, process.env.DEMO_SEED_DATABASE)
   if (process.env.DEMO_PASSWORD) {
     await prisma.user.updateMany({ where: { email: { startsWith: "demo@" } }, data: { passwordHash: await hashPassword(process.env.DEMO_PASSWORD), mustChangePassword: false } })
   }
