@@ -17,7 +17,8 @@ export function useSignOut() {
   const { clearSession } = useSession()
   const [signingOut, setSigningOut] = useState(false)
 
-  async function signOut() {
+  /** `to` is where to land afterwards (default /login), e.g. the demo's account switch. */
+  async function signOut(to = "/login") {
     if (signingOut) return
     setSigningOut(true)
     // clearSession revokes the refresh token and drops the in-memory access
@@ -29,7 +30,7 @@ export function useSignOut() {
     // would briefly see the previous user's data before the refetch lands.
     queryClient.clear()
     // replace, not push — the dashboard must not come back via the back button.
-    router.replace("/login")
+    router.replace(to)
   }
 
   return { signOut, signingOut }

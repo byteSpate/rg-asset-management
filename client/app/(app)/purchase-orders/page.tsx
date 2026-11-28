@@ -17,7 +17,7 @@ export default function PurchaseOrdersPage() {
   const rows = list.data?.purchaseOrders ?? []
   return (
     <>
-      <PageHeader title="Purchase orders" subtitle="Every PO, newest first. A PO is emailed to the vendor once it is approved." />
+      <PageHeader title="Purchase orders" subtitle="Every PO, newest first. Open one to prepare, approve or send it. A PO is emailed to the vendor once it is approved." />
       <div className={CARD}>
         {list.isPending ? <LoadingRows /> : list.isError ? <LoadError what="the purchase orders" onRetry={() => void list.refetch()} /> : rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-ink-muted">No purchase orders yet. One is drafted when the IT Manager approves a quotation.</p>

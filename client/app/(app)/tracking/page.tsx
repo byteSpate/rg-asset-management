@@ -28,7 +28,7 @@ export default function TrackingPage() {
   const rows = board.data?.rows ?? []
   return (
     <>
-      <PageHeader title="Tracking" subtitle="Every open requisition, longest with one person first. Days are calendar days." />
+      <PageHeader title="Tracking" subtitle="Every open requisition, longest with one person first. Open one to see whose turn it is and what happens next. Days are calendar days." />
       <div className={CARD}>
         {board.isPending ? <LoadingRows rows={5} /> : board.isError ? <LoadError what="the tracking board" onRetry={() => void board.refetch()} /> : rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-ink-muted">No open requisitions.</p>

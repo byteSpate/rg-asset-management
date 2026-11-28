@@ -47,7 +47,7 @@ export default function RequisitionsPage() {
     <>
       <PageHeader
         title="Requisitions"
-        subtitle="Every request for an item, from the letter to the handover."
+        subtitle="Every request for an item, from the letter to the handover. Open one to see whose turn it is and what happens next."
         actions={can(permissions, "requisition.create") ? <Button nativeButton={false} render={<Link href="/requisitions/new" />}>New requisition</Button> : undefined}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">

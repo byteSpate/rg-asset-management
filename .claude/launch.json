@@ -4,14 +4,29 @@
     {
       "name": "api-testdb",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd server && PORT=4100 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx watch src/index.ts"],
+      "runtimeArgs": [
+        "-c",
+        "cd server && PORT=4100 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/assets_test npx tsx watch src/index.ts"
+      ],
       "port": 4100
     },
     {
       "name": "web",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd client && API_ORIGIN=http://localhost:4100 npx next dev -p 3100"],
+      "runtimeArgs": [
+        "-c",
+        "cd client && API_ORIGIN=http://localhost:4100 npx next dev -p 3100"
+      ],
       "port": 3100
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd client && NEXT_PUBLIC_DEMO_MODE=1 API_ORIGIN=http://localhost:4100 npx next dev -p 3101"
+      ],
+      "port": 3101
     }
   ]
 }

@@ -25,7 +25,7 @@ export default function ItemsPage() {
   const rows = list.data?.assets ?? []
   return (
     <>
-      <PageHeader title="Items" subtitle="Every tagged item. Status is worked out from what happened to it, never typed in." />
+      <PageHeader title="Items" subtitle="Every tagged item. Open one to see its whole history. Status is worked out from what happened to it, never typed in." />
       <div className="mb-4 flex flex-wrap gap-2">
         <input type="search" aria-label="Search items" placeholder="Tag, serial, model or holder" className={`${FIELD} sm:w-72`} value={search} onChange={(e) => setSearch(e.target.value)} />
         <select aria-label="Status" className={`${FIELD} w-auto`} value={status} onChange={(e) => setStatus(e.target.value as AssetStatus | "")}>

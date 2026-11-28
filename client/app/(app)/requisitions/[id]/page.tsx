@@ -8,6 +8,7 @@ import { toast } from "sonner"
 
 import { Heading } from "@/components/ds/heading"
 import { HandoverPanel } from "@/components/assets/handover-panel"
+import { NextStepCard } from "@/components/guide/next-step"
 import { CancelAction, DecisionPanel } from "@/components/requisitions/decision-panel"
 import { LetterView } from "@/components/requisitions/letter-view"
 import { QuotationsPanel } from "@/components/requisitions/quotations-panel"
@@ -23,6 +24,7 @@ import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
 import { can } from "@/lib/permissions"
 import { formatDate } from "@/lib/dates"
+import { REQUESTER_NEXT } from "@/lib/guide"
 import { itemLabel, PUBLIC_STATUS_LABELS, STAGE_LABELS, statusTone } from "@/lib/requisitions"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +34,7 @@ function RequesterStatus({ r }: { r: RequesterRequisition }) {
     <section className={cn("rounded-xl border p-4", tone === "danger" && "border-danger-line bg-danger-tint", tone === "success" && "border-success-line bg-success-tint", tone === "neutral" && "border-line bg-surface")}>
       <Heading level="card">{PUBLIC_STATUS_LABELS[r.publicStatus]}</Heading>
       {r.rejectionReason && <p className="mt-1 text-sm text-ink-body">Reason: {r.rejectionReason}</p>}
+      <p className="mt-2 text-sm text-ink-body"><span className="font-medium text-ink-soft">What happens next: </span>{REQUESTER_NEXT[r.publicStatus]}</p>
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[9rem_1fr]">
         <dt className="text-ink-muted">Item</dt><dd>{itemLabel(r.category.name, r.quantity)}</dd>
         <dt className="text-ink-muted">Specification</dt><dd className="whitespace-pre-line">{r.specification}</dd>
@@ -104,6 +107,7 @@ export default function RequisitionPage({ params }: { params: Promise<{ id: stri
           <CancelAction r={r} onDone={refresh} />
         </>}
       />
+      <NextStepCard r={r} />
       {r.rejectionReason && (
         <p role="status" className="mb-4 rounded-xl border border-danger-line bg-danger-tint p-4 text-sm text-ink-body">Rejected: {r.rejectionReason}</p>
       )}

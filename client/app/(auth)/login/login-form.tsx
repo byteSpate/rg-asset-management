@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { login } from "@/lib/api/auth"
@@ -9,7 +9,10 @@ import { useSession } from "@/lib/auth/session-context"
 import { nextFromSearch, postLoginPath } from "@/lib/auth/return-to"
 import { RiLockLine, RiMailLine } from "@remixicon/react"
 
+import { clearDemoEmail, peekDemoEmail } from "@/lib/demo-switch"
+import { DEMO_ACCOUNTS, DEMO_MODE } from "@/lib/guide"
 import { cn } from "@/lib/utils"
+import { Heading } from "@/components/ds/heading"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { AUTH_INPUT, AUTH_INPUT_WITH_ICON, AuthError, AuthField, AuthSubmit } from "../auth-form-ui"
@@ -17,10 +20,24 @@ import { AUTH_INPUT, AUTH_INPUT_WITH_ICON, AuthError, AuthField, AuthSubmit } fr
 export function LoginForm() {
   const router = useRouter()
   const { setSession } = useSession()
-  const [email, setEmail] = useState("")
+  // Demo account switch: the address chosen on the previous page.
+  const [email, setEmail] = useState(() => (DEMO_MODE ? (peekDemoEmail() ?? "") : ""))
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const passwordRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!DEMO_MODE || !peekDemoEmail()) return
+    clearDemoEmail()
+    passwordRef.current?.focus()
+  }, [])
+
+  function pickDemo(e: string) {
+    setEmail(e)
+    setError(null)
+    passwordRef.current?.focus()
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -60,6 +77,7 @@ export function LoginForm() {
 
       <AuthField label="Password" htmlFor="admin-password" icon={RiLockLine}>
         <PasswordInput
+          ref={passwordRef}
           id="admin-password"
           placeholder="••••••••"
           value={password}
@@ -73,6 +91,31 @@ export function LoginForm() {
       {error ? <AuthError>{error}</AuthError> : null}
 
       <AuthSubmit submitting={submitting} label="Sign in" pendingLabel="Signing in…" />
+
+      {DEMO_MODE && (
+        <section aria-labelledby="demo-accounts" className="mt-2 rounded-xl border border-line bg-surface-subtle p-3">
+          <Heading level="card" as="h2" id="demo-accounts">Demo accounts</Heading>
+          <p className="mt-0.5 text-xs text-ink-muted">One person per role. Pick one to fill in the email; they all share the demo password you were given.</p>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {DEMO_ACCOUNTS.map((a) => (
+              <li key={a.email}>
+                <button
+                  type="button"
+                  onClick={() => pickDemo(a.email)}
+                  aria-pressed={email === a.email}
+                  className={cn(
+                    "flex w-full min-h-11 flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors sm:min-h-0",
+                    email === a.email ? "border-brand bg-brand-tint" : "border-transparent hover:border-line hover:bg-surface",
+                  )}
+                >
+                  <span className="text-sm font-medium text-ink">{a.label}</span>
+                  <span className="text-xs text-ink-muted">{a.email}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
     </form>
   )

@@ -16,7 +16,7 @@ export default function QcQueuePage() {
   const rows = list.data?.units ?? []
   return (
     <>
-      <PageHeader title="QC" subtitle="Each delivered unit, oldest first. Passing a unit creates its item and Asset Tag." />
+      <PageHeader title="QC" subtitle="Each delivered unit, oldest first. Open one, tick its checklist, then pass or fail it. Passing creates the item and its Asset Tag." />
       <div className={CARD}>
         {list.isPending ? <LoadingRows /> : list.isError ? <LoadError what="the QC queue" onRetry={() => void list.refetch()} /> : rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-ink-muted">Nothing waiting. Units show here as soon as the Store records a delivery.</p>
