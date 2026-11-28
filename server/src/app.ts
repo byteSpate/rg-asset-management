@@ -1,3 +1,5 @@
+// Vercel type-checks only what src/index.ts reaches, so the req.user / req.access types must be pulled in here.
+/// <reference path="./types/express.d.ts" />
 import cookieParser from "cookie-parser"
 import cors from "cors"
 import express, { type Router } from "express"
