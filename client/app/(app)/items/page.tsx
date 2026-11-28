@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { CARD, FIELD, PageHeader } from "@/components/shell/page"
@@ -19,9 +20,15 @@ const TONE: Record<AssetStatus, string> = { IN_STORE: "bg-surface-sunken text-in
 export default function ItemsPage() {
   const token = useToken()
   const [search, setSearch] = useState("")
-  const [status, setStatus] = useState<AssetStatus | "">("")
+  // Links from the home page carry a filter: /items?status=IN_STORE, /items?unconfirmed=1.
+  const params = useSearchParams()
+  const [status, setStatus] = useState<AssetStatus | "">(() => {
+    const s = params.get("status")
+    return s && s in ASSET_STATUS_LABELS ? (s as AssetStatus) : ""
+  })
+  const [unconfirmed, setUnconfirmed] = useState(params.get("unconfirmed") === "1")
   const q = useDebounced(search.trim(), 250)
-  const list = useQuery({ queryKey: ["assets", q, status], queryFn: () => api.assets(token, { q, status }), placeholderData: (p) => p })
+  const list = useQuery({ queryKey: ["assets", q, status, unconfirmed], queryFn: () => api.assets(token, { q, status, unconfirmed: unconfirmed ? "1" : "" }), placeholderData: (p) => p })
   const rows = list.data?.assets ?? []
   return (
     <>
@@ -32,10 +39,15 @@ export default function ItemsPage() {
           <option value="">Any status</option>
           {(Object.keys(ASSET_STATUS_LABELS) as AssetStatus[]).map((s) => <option key={s} value={s}>{ASSET_STATUS_LABELS[s]}</option>)}
         </select>
+        {unconfirmed && (
+          <button type="button" onClick={() => setUnconfirmed(false)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sun bg-sun-tint px-3 text-sm text-ink md:min-h-9" aria-label="Clear filter: useful life not confirmed">
+            Useful life not confirmed <span aria-hidden className="text-ink-muted">×</span>
+          </button>
+        )}
       </div>
       <div className={CARD}>
         {list.isPending ? <LoadingRows /> : list.isError ? <LoadError what="the items" onRetry={() => void list.refetch()} /> : rows.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-ink-muted">{q || status ? "No items match." : "No items yet. Items appear when QC passes a delivery, or from the go-live import."}</p>
+          <p className="px-4 py-10 text-center text-sm text-ink-muted">{q || status || unconfirmed ? "No items match." : "No items yet. Items appear when QC passes a delivery, or from the go-live import."}</p>
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((a) => (

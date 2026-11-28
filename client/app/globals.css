@@ -223,3 +223,11 @@
     font-size: 16px;
   }
 }
+
+/* Printing a page (an item's record, a report): the page only, on white,
+   without the menu, header, buttons, toasts or dev overlays. */
+@media print {
+  body { background: #fff; }
+  [data-sonner-toaster], nextjs-portal { display: none !important; }
+  @page { margin: 14mm; }
+}

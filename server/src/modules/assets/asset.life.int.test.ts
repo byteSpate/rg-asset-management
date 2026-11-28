@@ -33,6 +33,14 @@ describe("who sees items", () => {
     expect((await listAssets(w.itm.id, { status: "IN_STORE" })).map((a) => a.id)).toEqual([spare.id])
     expect((await listAssets(w.itm.id, { q: "find-me" })).map((a) => a.id)).toEqual([spare.id])
   })
+
+  it("lists only the items whose useful life still needs confirming (the home page's link)", async () => {
+    const w = await handoverWorld(1)
+    const spare = await makeAsset(w.cat.id, { serialNumber: "SPARE-1" })
+    await setUsefulLife(w.assets[0]!.id, w.itm.id, 48)
+    expect((await listAssets(w.itm.id, { unconfirmed: true })).map((a) => a.id)).toEqual([spare.id])
+    expect((await listAssets(w.itm.id, { unconfirmed: true, status: "IN_STORE" })).map((a) => a.id)).toEqual([spare.id])
+  })
 })
 
 describe("item life", () => {

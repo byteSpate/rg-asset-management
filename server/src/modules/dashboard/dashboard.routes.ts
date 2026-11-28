@@ -3,6 +3,7 @@ import { Router } from "express"
 import { healthMessages, settingsHealth } from "../../core/settings.health"
 import { requireAuth } from "../../middleware/requireAuth"
 import { requirePermission } from "../../middleware/requirePermission"
+import { summaryFor } from "./dashboard.summary"
 import { collectWaiting, registerWaitingProvider } from "./dashboard.waiting"
 
 // P0 provider: whoever can change settings sees setup gaps on their home.
@@ -24,6 +25,14 @@ const router = Router()
 router.get("/waiting", requireAuth, requirePermission(), async (req, res, next) => {
   try {
     res.json({ items: await collectWaiting({ userId: req.user!.sub, access: req.access! }) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.get("/summary", requireAuth, requirePermission(), async (req, res, next) => {
+  try {
+    res.json({ cards: await summaryFor(req.user!.sub, req.access!.permissions) })
   } catch (err) {
     next(err)
   }

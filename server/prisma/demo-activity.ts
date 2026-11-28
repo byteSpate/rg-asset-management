@@ -19,6 +19,7 @@ import { addQuotation, decideQuotation, selectQuotation, submitSelection } from 
 import { receive } from "../src/modules/receiving/receiving.service"
 import { createDraft, deptDecide, itDecide, moveStage, submit } from "../src/modules/requisitions/requisition.service"
 import { createVendor } from "../src/modules/vendors/vendors.service"
+import { ensureDemoVendors } from "./demo-vendors"
 
 export async function main(): Promise<void> {
   assertDemoDatabase(process.env.DATABASE_URL, process.env.DEMO_SEED_DATABASE)
@@ -45,6 +46,7 @@ export async function main(): Promise<void> {
   await itDecide(b.id, itm.id, { decision: "PURCHASE" })
   const v = await createVendor({ name: "Star Tech", email: "sales@star.test" }, itm.id)
   await createVendor({ name: "Ryans Computers", email: "b2b@ryans.test" }, itm.id)
+  await ensureDemoVendors(itm.id)
   const q = await addQuotation(b.id, proc.id, { vendorId: v.id, unitPrice: 21500, quantity: 2, otherCharges: 0, warrantyMonths: 36 })
   await selectQuotation(q.id, proc.id, "Cheapest")
   await submitSelection(b.id, proc.id)

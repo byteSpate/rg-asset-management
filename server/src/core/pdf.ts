@@ -1,3 +1,5 @@
+import { pathToFileURL } from "node:url"
+
 import type { Browser, PDFOptions } from "puppeteer-core"
 
 import { createLimiter } from "./limiter"
@@ -14,10 +16,32 @@ import { createLimiter } from "./limiter"
 let browserPromise: Promise<Browser> | null = null
 const limit = createLimiter(2, 30_000)
 
+/**
+ * puppeteer-core and @sparticuz/chromium ship as ES modules only. This server
+ * compiles to CommonJS, where TypeScript turns `import()` into `require()`, and
+ * the Vercel runtime can't require() an ES module (ERR_REQUIRE_ESM: every PDF
+ * failed). So the import is made at runtime, out of the compiler's reach, from
+ * the file require.resolve finds; that require.resolve also tells Vercel's file
+ * tracer to ship the package.
+ */
+const nativeImport = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<{ default: unknown }>
+
+function resolvePackage(name: "puppeteer-core" | "@sparticuz/chromium"): string {
+  if (name === "puppeteer-core") return require.resolve("puppeteer-core")
+  return require.resolve("@sparticuz/chromium")
+}
+
+export async function loadEsm<T>(name: "puppeteer-core" | "@sparticuz/chromium"): Promise<T> {
+  // Under vitest, modules run in a VM with no native import() (and tests mock
+  // these packages through vitest's own import()), so use the plain import there.
+  if (typeof require !== "function" || process.env.VITEST) return ((await import(name)) as { default: T }).default
+  return (await nativeImport(pathToFileURL(resolvePackage(name)).href)).default as T
+}
+
 async function launchBrowser(): Promise<Browser> {
-  const puppeteer = (await import("puppeteer-core")).default
+  const puppeteer = await loadEsm<typeof import("puppeteer-core").default>("puppeteer-core")
   if (process.env.VERCEL) {
-    const chromium = (await import("@sparticuz/chromium")).default
+    const chromium = await loadEsm<typeof import("@sparticuz/chromium").default>("@sparticuz/chromium")
     return puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true })
   }
   const executablePath = process.env.CHROME_EXECUTABLE_PATH

@@ -78,6 +78,9 @@ describe("QC inspection", () => {
     expect(await stage(w.reqId)).toBe("AWAITING_DELIVERY")
     expect(await poStatus(w.poId)).toBe("PARTIALLY_RECEIVED")
     expect(await prisma.notification.count({ where: { userId: { in: [w.proc.id, w.store.id] }, kind: "QC_FAILED" } })).toBe(2)
+    // Each gets a page they can open: Procurement the PO, the Store the delivery.
+    expect((await prisma.notification.findFirstOrThrow({ where: { userId: w.proc.id, kind: "QC_FAILED" } })).link).toBe(`/purchase-orders/${w.poId}`)
+    expect((await prisma.notification.findFirstOrThrow({ where: { userId: w.store.id, kind: "QC_FAILED" } })).link).toBe(`/receiving/${w.poId}`)
     const again = await receive(w.poId, w.store.id, { units: [{ serialNumber: "S3" }] })
     expect(await stage(w.reqId)).toBe("QC")
     expect(await poStatus(w.poId)).toBe("RECEIVED")

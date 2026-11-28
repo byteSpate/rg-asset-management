@@ -31,6 +31,7 @@ const ROUTES: ["get" | "post" | "patch" | "put", string, PermissionKey[]][] = [
   ["post", "/api/purchase-orders/x/reopen-quotes", ["po.manage"]],
   ["get", "/api/purchase-orders/x/pdf", ["price.view"]],
   ["get", "/api/vendors", ["vendor.view"]],
+  ["get", "/api/vendors/export", ["vendor.view"]],
   ["post", "/api/vendors", ["vendor.manage"]],
   ["patch", "/api/vendors/x", ["vendor.manage"]],
   ["get", "/api/receiving", ["receiving.manage"]],

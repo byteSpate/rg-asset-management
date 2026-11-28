@@ -46,9 +46,11 @@ export interface AssetFilter {
   status?: AssetStatus
   categoryId?: string
   holderId?: string
+  /** Only active items whose useful life hasn't been confirmed yet (the "Confirm useful life" home item). */
+  unconfirmed?: boolean
 }
 
-const STATUS_WHERE: Record<AssetStatus, Prisma.AssetWhereInput> = {
+export const STATUS_WHERE: Record<AssetStatus, Prisma.AssetWhereInput> = {
   RETIRED: { lifecycle: "RETIRED" },
   IN_USE: { lifecycle: "ACTIVE", assignments: { some: { returnedAt: null } } },
   RESERVED: { lifecycle: "ACTIVE", assignments: { none: { returnedAt: null } }, reservedForRequisitionId: { not: null } },
@@ -60,6 +62,7 @@ export async function listAssets(viewerId: string, f: AssetFilter): Promise<Asse
   if (!access.permissions.has("asset.view_all")) throw new AppError(403, "You can't see the item register.")
   const q = f.q?.trim()
   const where: Prisma.AssetWhereInput = {
+    ...(f.unconfirmed ? { AND: [{ lifecycle: "ACTIVE" }, { usefulLifeConfirmedAt: null }] } : {}),
     ...(f.status ? STATUS_WHERE[f.status] : {}),
     ...(f.categoryId ? { categoryId: f.categoryId } : {}),
     ...(f.holderId ? { assignments: { some: { returnedAt: null, userId: f.holderId } } } : {}),

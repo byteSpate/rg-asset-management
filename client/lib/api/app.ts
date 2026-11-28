@@ -1,11 +1,12 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { DashboardCharts, ReportTable, AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, WaitingItem } from "./types"
+import type { DashboardCharts, ReportTable, AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, SummaryCard, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
 
 export const api = {
   waiting: (t: T) => apiFetch<{ items: WaitingItem[] }>("/api/dashboard/waiting", { accessToken: t }),
+  summary: (t: T) => apiFetch<{ cards: SummaryCard[] }>("/api/dashboard/summary", { accessToken: t }),
 
   notifications: (t: T, unread = false) => apiFetch<{ notifications: AppNotification[] }>(`/api/notifications?limit=50${unread ? "&unread=1" : ""}`, { accessToken: t }),
   unreadCount: (t: T) => apiFetch<{ count: number }>("/api/notifications/unread-count", { accessToken: t }),
@@ -103,7 +104,7 @@ export const api = {
   assetLabelPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/assets/${id}/label.pdf`, { accessToken: t })).blob,
 
   people: (t: T, q: string) => apiFetch<{ people: { id: string; fullName: string; idCode: string; department: string }[] }>(`/api/users/directory?q=${encodeURIComponent(q)}`, { accessToken: t }),
-  assets: (t: T, f: { q?: string; status?: string; categoryId?: string } = {}) => {
+  assets: (t: T, f: { q?: string; status?: string; categoryId?: string; unconfirmed?: string } = {}) => {
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])
     return apiFetch<{ assets: Asset[] }>(`/api/assets${p.size ? `?${p}` : ""}`, { accessToken: t })
   },
@@ -124,6 +125,7 @@ export const api = {
 
   report: (t: T, key: string, query: string) => apiFetch<{ report: ReportTable }>(`/api/reports/${key}?${query}`, { accessToken: t }),
   reportFile: async (t: T, key: string, query: string) => (await apiFetchBlob(`/api/reports/${key}?${query}`, { accessToken: t })).blob,
+  vendorsFile: async (t: T) => (await apiFetchBlob("/api/vendors/export", { accessToken: t })).blob,
   charts: (t: T) => apiFetch<{ charts: DashboardCharts }>("/api/dashboard/charts", { accessToken: t }),
   importTemplate: async (t: T, base: string) => (await apiFetchBlob(`${base}/template?format=xlsx`, { accessToken: t })).blob,
   settingsHealth: (t: T) => apiFetch<{ missingHolders: PermissionKey[]; departmentsWithoutReviewer: { id: string; name: string }[] }>("/api/settings/health", { accessToken: t }),

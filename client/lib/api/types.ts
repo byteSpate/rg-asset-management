@@ -82,6 +82,15 @@ export interface AppNotification {
   createdAt: string
 }
 
+/** One live count on the home page (GET /api/dashboard/summary). */
+export interface SummaryCard {
+  key: string
+  label: string
+  value: number
+  hint: string
+  href: string
+}
+
 export interface WaitingItem {
   kind: string
   refNo: string

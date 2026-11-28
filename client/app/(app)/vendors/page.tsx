@@ -1,5 +1,6 @@
 "use client"
 
+import { RiDownload2Line } from "@remixicon/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -13,6 +14,7 @@ import { toastError } from "@/lib/api/errors"
 import type { Vendor } from "@/lib/api/types"
 import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
+import { saveBlob } from "@/lib/files"
 import { can } from "@/lib/permissions"
 import { useDebounced } from "@/lib/use-debounced"
 
@@ -50,13 +52,21 @@ export default function VendorsPage() {
     onSuccess: () => { setConfirming(null); refresh() },
     onError: (err) => { setConfirming(null); toastError(err) },
   })
+  const download = useMutation({
+    mutationFn: () => api.vendorsFile(token),
+    onSuccess: (blob) => saveBlob(blob, `vendors-${new Date().toISOString().slice(0, 10)}.xlsx`),
+    onError: toastError,
+  })
   const field = (k: keyof Form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className="grid gap-1 text-sm">{label}<input className={FIELD} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} {...props} /></label>
   )
 
   return (
     <>
-      <PageHeader title="Vendors" subtitle="Only vendors on this list can be quoted or sent a purchase order." actions={manage ? <Button onClick={startAdd}>Add vendor</Button> : undefined} />
+      <PageHeader title="Vendors" subtitle="Only vendors on this list can be quoted or sent a purchase order." actions={<>
+        <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}><RiDownload2Line aria-hidden />{download.isPending ? "Preparing…" : "Download Excel"}</Button>
+        {manage && <Button onClick={startAdd}>Add vendor</Button>}
+      </>} />
       {open && (
         <form className={`${CARD} mb-4 grid gap-3 p-4 md:grid-cols-2`} onSubmit={(e) => { e.preventDefault(); save.mutate() }} aria-label={editing ? `Edit ${editing.name}` : "Add vendor"}>
           {field("name", "Name", { required: true })}

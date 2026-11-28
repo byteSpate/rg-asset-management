@@ -27,6 +27,7 @@ const listQuery = z.object({
   status: z.enum(["IN_STORE", "RESERVED", "IN_USE", "RETIRED"]).optional(),
   categoryId: z.string().min(1).optional(),
   holderId: z.string().min(1).optional(),
+  unconfirmed: z.enum(["1"]).transform(() => true).optional(),
 })
 const id = (req: Request) => String(req.params.id)
 const reason = z.string().trim().max(1000)

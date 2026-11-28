@@ -16,7 +16,7 @@ export interface Column {
 }
 export type Cell = string | number | null
 export interface ReportTable {
-  key: ReportKey
+  key: ReportKey | "vendors"
   title: string
   /** The filters in words, printed under the title. */
   subtitle: string

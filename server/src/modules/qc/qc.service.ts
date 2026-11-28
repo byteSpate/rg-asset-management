@@ -131,8 +131,13 @@ export async function inspect(unitId: string, actorId: string, input: InspectInp
     const moved = await recomputeStage(tx, req.id, actorId)
     const ref = req.refNo ?? po.poNo
     if (input.result === "FAIL") {
-      const who = [...(await holdersOf("po.manage")), ...(await holdersOf("receiving.manage"))].filter((id) => id !== actorId)
-      notes.push(await emitNotification(tx, { userIds: who, kind: "QC_FAILED", title: `A unit failed QC: replacement needed (${po.poNo})`, body: answers.note ?? undefined, link: `/receiving/${po.id}`, entity: "PO", entityId: po.id }))
+      // Same news, each to a page they can open: the Store records the replacement
+      // on the delivery page; Procurement (no receiving access) follows the PO.
+      const store = (await holdersOf("receiving.manage")).filter((id) => id !== actorId)
+      const buyers = (await holdersOf("po.manage")).filter((id) => id !== actorId && !store.includes(id))
+      const title = `A unit failed QC: replacement needed (${po.poNo})`
+      if (store.length) notes.push(await emitNotification(tx, { userIds: store, kind: "QC_FAILED", title, body: answers.note ?? undefined, link: `/receiving/${po.id}`, entity: "PO", entityId: po.id }))
+      if (buyers.length) notes.push(await emitNotification(tx, { userIds: buyers, kind: "QC_FAILED", title, body: answers.note ?? undefined, link: `/purchase-orders/${po.id}`, entity: "PO", entityId: po.id }))
     } else if (moved.to === "AWAITING_HANDOVER" && moved.from !== "AWAITING_HANDOVER") {
       notes.push(await emitNotification(tx, { userIds: await holdersOf("assignment.manage", { excludeUserId: actorId }), kind: "READY_FOR_HANDOVER", title: `Ready for handover (${ref})`, link: `/requisitions/${req.id}`, entity: "REQUISITION", entityId: req.id }))
     }

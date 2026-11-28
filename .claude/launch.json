@@ -27,6 +27,15 @@
         "cd client && NEXT_PUBLIC_DEMO_MODE=1 API_ORIGIN=http://localhost:4100 npx next dev -p 3101"
       ],
       "port": 3101
+    },
+    {
+      "name": "web-prod-demo",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd client && export NEXT_PUBLIC_DEMO_MODE=1 API_ORIGIN=http://localhost:4100 && npx next build && npx next start -p 3102"
+      ],
+      "port": 3102
     }
   ]
 }

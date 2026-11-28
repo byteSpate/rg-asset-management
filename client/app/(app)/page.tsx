@@ -24,6 +24,8 @@ export default function HomePage() {
   const { data, isLoading } = useQuery({ queryKey: ["waiting"], queryFn: () => api.waiting(token), refetchInterval: 60_000 })
   const items = data?.items ?? []
   const setupOnly = onlySetup(items)
+  const summary = useQuery({ queryKey: ["summary"], queryFn: () => api.summary(token), refetchInterval: 60_000 })
+  const cards = summary.data?.cards ?? []
   const { user } = useSession()
   const guide = user ? ROLE_GUIDE[user.role] : null
 
@@ -42,6 +44,24 @@ export default function HomePage() {
             )}
           </div>
           {guide.cta && <Button nativeButton={false} render={<Link href={guide.cta.href} />}>{guide.cta.label}</Button>}
+        </section>
+      )}
+      {(summary.isLoading || cards.length > 0) && (
+        <section aria-label="At a glance" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {summary.isLoading
+            ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[6.5rem] rounded-xl" />)
+            : cards.map((c, i) => (
+                <Link
+                  key={c.key}
+                  href={c.href}
+                  className={`group relative overflow-hidden rounded-xl border p-4 transition-colors ${i === 0 ? "border-brand-deep bg-brand-deep text-white hover:bg-brand-strong" : "border-line bg-surface hover:border-line-strong hover:bg-surface-hover"}`}
+                >
+                  <p className={`text-xs font-medium ${i === 0 ? "text-white/75" : "text-ink-muted"}`}>{c.label}</p>
+                  <p className={`mt-1 font-heading text-stat leading-none font-bold tracking-tight tabular-nums ${i === 0 ? "text-white" : "text-ink"}`}><NumberFlow value={c.value} /></p>
+                  <p className={`mt-2 text-xs ${i === 0 ? "text-white/70" : "text-ink-muted"}`}>{c.hint}</p>
+                  {i === 0 && <SunArc className="pointer-events-none absolute top-4 right-4 h-3 w-6" />}
+                </Link>
+              ))}
         </section>
       )}
       <section className={CARD}>
@@ -67,7 +87,7 @@ export default function HomePage() {
                 {items.map((i) => (
                   <tr key={`${i.kind}-${i.refNo}`} className="border-t border-line hover:bg-surface-sunken/60">
                     <td className="px-4 py-2.5 font-mono font-medium whitespace-nowrap"><span className="inline-flex items-center gap-2"><SunArc className="h-2 w-4 shrink-0" /><Link href={i.href} className="text-brand-strong underline-offset-4 hover:underline">{i.refNo}</Link></span></td>
-                    <td className="px-4 py-2.5">{i.title}</td>
+                    <td className="px-4 py-2.5"><Link href={i.href} className="underline-offset-4 hover:text-brand-strong hover:underline">{i.title}</Link></td>
                     {!setupOnly && <>
                       <td className="px-4 py-2.5 font-medium text-ink-soft">{whatToDo(i.kind, i.stageLabel)}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{daysSince(i.since)}</td>

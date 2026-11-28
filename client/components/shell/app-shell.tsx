@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh w-full">
       {/* The band: Rising's deep green carries the logo (Sunrise direction). */}
-      <aside data-band className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-7 bg-brand-deep px-3 py-5 md:flex">
+      <aside data-band className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-7 bg-brand-deep px-3 py-5 md:flex print:hidden">
         <Link href="/" aria-label="Rising Group Assets home" className="px-2.5"><BrandLogo onBrand className="h-11" /></Link>
         <NavList items={items} onBrand />
         <div className="mt-auto px-2.5">{account(true)}</div>
@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phones: the band moves to the top bar. Desktop: a plain white bar beside the green sidebar. */}
-        <header data-band-sm className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-brand-deep px-3 md:border-b md:border-line md:bg-surface md:px-4">
+        <header data-band-sm className="sticky top-0 z-30 flex h-14 items-center print:hidden gap-2 bg-brand-deep px-3 md:border-b md:border-line md:bg-surface md:px-4">
           <button type="button" aria-label="Open menu" onClick={() => setDrawerOpen(true)} className="inline-flex size-11 items-center justify-center rounded-lg text-white hover:bg-white/10 md:hidden">
             <RiMenuLine className="size-5" />
           </button>
@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
           <NotificationBell />
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 print:max-w-none print:p-0">{children}</main>
       </div>
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
