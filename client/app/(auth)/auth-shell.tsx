@@ -34,7 +34,7 @@ export function AuthShell({
         is not decoration: on a shared office machine it is the only thing that
         says which system is being signed into.
       */}
-      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-brand-deep px-6 py-5 text-white md:w-[42%] md:min-w-95 md:p-10">
+      <aside className="relative isolate flex w-full min-w-0 flex-col overflow-hidden bg-brand-deep px-6 py-5 text-white md:sticky md:top-0 md:h-[100dvh] md:w-[42%] md:min-w-95 md:self-start md:p-10">
         {/*
           Rising's sun, rising from the foot of the band: the logo's own arc
           at panel scale, crisp and flat like the mark. It is the brand, not
@@ -43,13 +43,18 @@ export function AuthShell({
         <svg
           aria-hidden
           viewBox="0 0 200 100"
-          className="pointer-events-none absolute -bottom-px left-1/2 -z-10 hidden w-[130%] -translate-x-1/2 text-sun md:block"
+          className="pointer-events-none absolute -bottom-px left-1/2 -z-10 hidden w-[min(130%,90dvh)] -translate-x-1/2 text-sun md:block"
         >
           <path d="M8 100a92 92 0 0 1 184 0h-30a62 62 0 0 0-124 0Z" fill="currentColor" />
         </svg>
         <BrandLogo onBrand className="h-14 self-start md:h-16" />
 
-        <div className="my-auto hidden max-w-105 md:block">
+        {/*
+          The panel is one screen tall and stays put while a long form scrolls,
+          and the copy sits under the logo rather than mid-panel, so the sun
+          (capped by screen height) never rises into it.
+        */}
+        <div className="mt-[9dvh] hidden max-w-105 md:block">
           <Heading level="hero" className="text-stat leading-[1.12]">
             Every item, from request to handover.
           </Heading>
