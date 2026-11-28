@@ -210,6 +210,13 @@ export const ROLE_GUIDE: Record<Role, { does: string; cta?: { label: string; hre
 /** Demo mode: set NEXT_PUBLIC_DEMO_MODE=1 on the client build. Off for the real pilot. */
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "1"
 
+/**
+ * The shared demo password, filled in when a demo account is picked. Set
+ * NEXT_PUBLIC_DEMO_PASSWORD on the client build (it ends up in the page, so
+ * only for a demo with demo data). Unset: people type it themselves.
+ */
+export const DEMO_PASSWORD = DEMO_MODE ? (process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "") : ""
+
 export const DEMO_ACCOUNTS: { role: Role; label: string; email: string; name: string }[] = [
   { role: "EMPLOYEE", label: "Employee", email: "demo@employee.com", name: "Nusrat Jahan" },
   { role: "DEPT_REVIEWER", label: "Department reviewer", email: "demo@reviewer.com", name: "Karim Hossain" },

@@ -10,7 +10,7 @@ import { nextFromSearch, postLoginPath } from "@/lib/auth/return-to"
 import { RiLockLine, RiMailLine } from "@remixicon/react"
 
 import { clearDemoEmail, peekDemoEmail } from "@/lib/demo-switch"
-import { DEMO_ACCOUNTS, DEMO_MODE } from "@/lib/guide"
+import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD } from "@/lib/guide"
 import { cn } from "@/lib/utils"
 import { Heading } from "@/components/ds/heading"
 import { Input } from "@/components/ui/input"
@@ -22,21 +22,29 @@ export function LoginForm() {
   const { setSession } = useSession()
   // Demo account switch: the address chosen on the previous page.
   const [email, setEmail] = useState(() => (DEMO_MODE ? (peekDemoEmail() ?? "") : ""))
-  const [password, setPassword] = useState("")
+  const [password, setPassword] = useState(() => (DEMO_MODE && peekDemoEmail() ? DEMO_PASSWORD : ""))
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const passwordRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  /** With the demo password known, both fields are filled and Sign in is next; otherwise the password is. */
+  function focusNext() {
+    if (DEMO_PASSWORD) formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
+    else passwordRef.current?.focus()
+  }
 
   useEffect(() => {
     if (!DEMO_MODE || !peekDemoEmail()) return
     clearDemoEmail()
-    passwordRef.current?.focus()
+    focusNext()
   }, [])
 
   function pickDemo(e: string) {
     setEmail(e)
+    if (DEMO_PASSWORD) setPassword(DEMO_PASSWORD)
     setError(null)
-    passwordRef.current?.focus()
+    focusNext()
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -58,7 +66,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4">
       <AuthField label="Work email" htmlFor="admin-email" icon={RiMailLine}>
         <Input
           id="admin-email"
@@ -95,7 +103,7 @@ export function LoginForm() {
       {DEMO_MODE && (
         <section aria-labelledby="demo-accounts" className="mt-2 rounded-xl border border-line bg-surface-subtle p-3">
           <Heading level="card" as="h2" id="demo-accounts">Demo accounts</Heading>
-          <p className="mt-0.5 text-xs text-ink-muted">One person per role. Pick one to fill in the email; they all share the demo password you were given.</p>
+          <p className="mt-0.5 text-xs text-ink-muted">One person per role. {DEMO_PASSWORD ? "Pick one, then press Sign in." : "Pick one to fill in the email; they all share the demo password you were given."}</p>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2">
             {DEMO_ACCOUNTS.map((a) => (
               <li key={a.email}>
