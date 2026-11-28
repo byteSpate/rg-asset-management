@@ -9,11 +9,6 @@
       "memory": 2048
     }
   },
-  "git": {
-    "deploymentEnabled": {
-      "main": false
-    }
-  },
   "crons": [
     {
       "path": "/api/jobs/heartbeat",

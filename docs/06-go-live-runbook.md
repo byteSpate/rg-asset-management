@@ -9,7 +9,7 @@ Each step says who does it and how to check it worked. Nothing here deletes data
 |---|---|
 | All tests pass | `cd server && npm test && npm run test:int`, then `cd client && npm test` |
 | Branches merged | Merge `p1-requisitions` → … → `p6-hardening` into `main` in order. Each branch is stacked on the one before it. |
-| How it deploys | `server/vercel.json` turns off automatic deploys from `main`. Deploy each project on purpose (`vercel --prod` from `server/` and `client/`, or Promote in the Vercel dashboard). Crons run only on the production deployment. |
+| How it deploys | Vercel deploys both projects from `main` through its Git integration. After the tests pass, CI's `release` job migrates the production database (secret `PROD_DIRECT_URL` in the GitHub `production` environment). Crons run only on the production deployment. |
 | The client has signed off the defaults | §8 open points: approvers, the warranty days, the tag and ID formats, the stuck threshold |
 
 ## 1. Hosting (Bytespate)

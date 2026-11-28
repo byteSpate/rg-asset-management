@@ -97,18 +97,4 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
           DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
-      - run: npm i -g vercel@latest
-      - name: Deploy API
-        # From the repo root: the Vercel project's Root Directory (server) is applied on top.
-        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
-      - name: Deploy web
-        # From the repo root: the Vercel project's Root Directory (client) is applied on top.
-        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+      # Vercel deploys both projects itself from main (Git integration); this job only migrates.
