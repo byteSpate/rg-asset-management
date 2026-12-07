@@ -13,3 +13,6 @@ coverage/
 server/.dev-login.txt
 .impeccable/review/
 .impeccable/config.local.json
+
+# Local file storage (MEDIA_DRIVER=local): uploaded files stay on this machine.
+.local-media/

@@ -15,6 +15,18 @@ export async function uploadSigned(token: string, kind: string, ownerId: string,
   const s = await api.signUpload(token, kind, ownerId)
   const form = new FormData()
   form.append("file", file)
+  if (s.uploadUrl !== undefined) {
+    // The server keeps files on its own disk (development and demos): post to it, signed in as usual.
+    form.append("timestamp", String(s.timestamp))
+    form.append("signature", s.signature)
+    form.append("folder", s.folder)
+    form.append("public_id", s.publicId)
+    form.append("allowed_formats", s.allowedFormats)
+    const res = await fetch(s.uploadUrl, { method: "POST", body: form, headers: { authorization: `Bearer ${token}` } })
+    const body = (await res.json().catch(() => null)) as { public_id?: string; bytes?: number; format?: string; error?: string } | null
+    if (!res.ok || !body?.public_id) throw new Error(body?.error ?? "The file did not upload. Check the connection and try again.")
+    return { publicId: body.public_id, fileName: file.name || "file", bytes: body.bytes ?? file.size, format: body.format ?? (file.type.split("/")[1] || "jpg") }
+  }
   form.append("api_key", s.apiKey)
   form.append("timestamp", String(s.timestamp))
   form.append("signature", s.signature)

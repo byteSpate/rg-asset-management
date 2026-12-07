@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "./client"
-import type { DashboardCharts, ReportTable, AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, SummaryCard, WaitingItem } from "./types"
+import type { DashboardCharts, ReportTable, AppNotification, Asset, Condition, CorrectableField, HistoryEvent, AwaitingDeliveryRow, QcChecklistAnswer, QcQueueRow, QcUnit, Receipt, ReceiveBody, ReceiveForm, Category, Department, DraftBody, PoRow, PurchaseOrder, Quotation, QuotationBody, Vendor, RequesterRequisition, Requisition, RequisitionRow, Role, TrackingRow, UserAccount, UserDetail, SignedUpload, SummaryCard, WaitingItem } from "./types"
 import type { PermissionKey } from "@/lib/permissions"
 
 type T = string
@@ -95,7 +95,7 @@ export const api = {
   receiptInvoiceUrl: (t: T, id: string) => apiFetch<{ url: string }>(`/api/receipts/${id}/invoice-url`, { accessToken: t }),
   receiptLabelsPdf: async (t: T, id: string) => (await apiFetchBlob(`/api/receipts/${id}/labels.pdf`, { accessToken: t })).blob,
   signUpload: (t: T, kind: string, ownerId: string) =>
-    apiFetch<{ cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string; publicId: string; type: string; allowedFormats: string; resourceType: "image" | "raw" }>("/api/uploads/sign", { method: "POST", accessToken: t, body: JSON.stringify({ kind, ownerId }) }),
+    apiFetch<SignedUpload>("/api/uploads/sign", { method: "POST", accessToken: t, body: JSON.stringify({ kind, ownerId }) }),
   qcQueue: (t: T) => apiFetch<{ units: QcQueueRow[] }>("/api/qc", { accessToken: t }),
   qcUnit: (t: T, id: string) => apiFetch<{ unit: QcUnit }>(`/api/qc/units/${id}`, { accessToken: t }),
   inspect: (t: T, id: string, body: { checklist: QcChecklistAnswer[]; result: "PASS" | "FAIL"; note?: string | null }) =>

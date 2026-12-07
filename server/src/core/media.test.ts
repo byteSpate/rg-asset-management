@@ -2,10 +2,14 @@ import { v2 as cloudinary } from "cloudinary"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { env } from "../config/env"
-import { signUpload } from "./media"
+import { signUpload as sign, type SignedUpload } from "./media"
+
+/** These tests are about Cloudinary signing; local storage has its own file. */
+const signUpload = (...a: Parameters<typeof sign>) => sign(...a) as SignedUpload
 
 const SECRET = "cloud-secret-123"
-beforeEach(() => Object.assign(env, { CLOUDINARY_CLOUD_NAME: "rg", CLOUDINARY_API_KEY: "key", CLOUDINARY_API_SECRET: SECRET }))
+// MEDIA_DRIVER is cleared so a developer's local .env (MEDIA_DRIVER=local) can't change what these tests check.
+beforeEach(() => Object.assign(env, { MEDIA_DRIVER: undefined, CLOUDINARY_CLOUD_NAME: "rg", CLOUDINARY_API_KEY: "key", CLOUDINARY_API_SECRET: SECRET }))
 
 describe("signUpload", () => {
   it("returns a signature that verifies with the API secret, in the kind/owner folder", () => {

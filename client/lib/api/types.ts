@@ -82,6 +82,14 @@ export interface AppNotification {
   createdAt: string
 }
 
+/**
+ * What the server hands out to upload a file: Cloudinary's fields, or (when the server keeps files
+ * on its own disk, MEDIA_DRIVER=local) the address to post to.
+ */
+export type SignedUpload =
+  | { cloudName: string; apiKey: string; timestamp: number; signature: string; folder: string; publicId: string; type: string; allowedFormats: string; resourceType: "image" | "raw"; uploadUrl?: undefined }
+  | { uploadUrl: string; timestamp: number; signature: string; folder: string; publicId: string; allowedFormats: string }
+
 /** One live count on the home page (GET /api/dashboard/summary). */
 export interface SummaryCard {
   key: string

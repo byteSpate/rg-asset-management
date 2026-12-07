@@ -26,6 +26,9 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
+  // local: keep uploaded files on this machine's disk (development and demos). Refused in production.
+  MEDIA_DRIVER: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["local"]).optional()),
+  MEDIA_LOCAL_DIR: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().optional(),
   SMTP_USER: z.string().optional(),
@@ -42,6 +45,10 @@ const envSchema = z.object({
   // Local PDF rendering only; on Vercel the browser comes from @sparticuz/chromium.
   CHROME_EXECUTABLE_PATH: z.string().optional(),
 })
+  .refine((v) => !(v.MEDIA_DRIVER === "local" && v.NODE_ENV === "production"), {
+    message: "MEDIA_DRIVER=local is for development and demos on one machine; production uses Cloudinary",
+    path: ["MEDIA_DRIVER"],
+  })
   // A From address is not optional once mail really leaves: a guessed domain
   // fails SPF and lands in spam. Caught at boot, not at the first send.
   .refine((v) => !v.SMTP_HOST || !!v.EMAIL_FROM, {
