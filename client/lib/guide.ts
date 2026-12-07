@@ -24,7 +24,7 @@ interface StageGuide {
 
 const GUIDE: Partial<Record<RequisitionStage, StageGuide>> = {
   DRAFT: {
-    doIt: "Finish the form below and press Send. Until then nobody else sees it.",
+    doIt: "Finish the form below and press Submit requisition. Until then nobody else sees it.",
     theyWill: "finish the request and send it",
     then: "It goes to the department reviewer to check.",
     canFlag: "edit",
