@@ -7,7 +7,7 @@ import { CARD, PageHeader } from "@/components/shell/page"
 import { LoadError, LoadingRows } from "@/components/shell/states"
 import { api } from "@/lib/api/app"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 import { formatBdt } from "@/lib/money"
 import { PO_STATUS_LABELS } from "@/lib/purchase-orders"
 
@@ -45,7 +45,7 @@ export default function PurchaseOrdersPage() {
                       <td className="px-4 py-2.5 font-mono">{p.requisitionRef}</td>
                       <td className="px-4 py-2.5">{PO_STATUS_LABELS[p.status]}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{formatBdt(p.total)}</td>
-                      <td className="px-4 py-2.5 text-ink-muted">{formatDate(p.createdAt)}</td>
+                      <td className="px-4 py-2.5 text-ink-muted">{formatDateTime(p.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>

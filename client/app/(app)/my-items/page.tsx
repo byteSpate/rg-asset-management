@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 
 /** What I hold. The one place an employee confirms a handover (01 §4 step 8). */
 export default function MyItemsPage() {
@@ -36,7 +36,7 @@ export default function MyItemsPage() {
                 <Link href={`/assets/${a.id}`} className="min-w-0 flex-1">
                   <span className="block font-mono font-medium text-brand-strong">{a.assetTag}</span>
                   <span className="block text-ink">{a.name}</span>
-                  <span className="block text-xs text-ink-muted">{a.serialNumber ? `S/N ${a.serialNumber} · ` : ""}since {a.assignment ? formatDate(a.assignment.assignedAt) : "—"}</span>
+                  <span className="block text-xs text-ink-muted">{a.serialNumber ? `S/N ${a.serialNumber} · ` : ""}since {a.assignment ? formatDateTime(a.assignment.assignedAt) : "—"}</span>
                 </Link>
                 {a.assignment && !a.assignment.acknowledgedAt
                   ? <Button disabled={ack.isPending} onClick={() => ack.mutate(a.assignment!.id)}>I have it</Button>

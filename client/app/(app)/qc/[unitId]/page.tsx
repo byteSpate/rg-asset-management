@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 import { openBlob } from "@/lib/files"
 import { cn } from "@/lib/utils"
 
@@ -48,14 +48,14 @@ export default function QcUnitPage({ params }: { params: Promise<{ unitId: strin
     <>
       <PageHeader
         title={[u.itemName, u.brand, u.model].filter(Boolean).join(" · ")}
-        subtitle={`${u.serialNumber ? `S/N ${u.serialNumber} · ` : ""}${u.grnNo} · received ${formatDate(u.receivedAt)}`}
+        subtitle={`${u.serialNumber ? `S/N ${u.serialNumber} · ` : ""}${u.grnNo} · received ${formatDateTime(u.receivedAt)}`}
         actions={<Button variant="outline" nativeButton={false} render={<Link href="/qc" />}>QC queue</Button>}
       />
       <p className="mb-4 max-w-prose text-sm text-ink-soft">{u.description}</p>
 
       {u.status !== "AWAITING_QC" ? (
         <div className={cn(CARD, "grid gap-3 p-4 text-sm", u.status === "PASSED" ? "border-success-line bg-success-tint" : "border-danger-line bg-danger-tint")} role="status">
-          <p className="font-medium text-ink">{u.status === "PASSED" ? "Passed QC" : "Failed QC: returned to the vendor"}{last ? ` · ${last.inspectorName}, ${formatDate(last.inspectedAt)}` : ""}</p>
+          <p className="font-medium text-ink">{u.status === "PASSED" ? "Passed QC" : "Failed QC: returned to the vendor"}{last ? ` · ${last.inspectorName}, ${formatDateTime(last.inspectedAt)}` : ""}</p>
           {last?.note && <p className="text-ink-soft">{last.note}</p>}
           {u.asset && (
             <div className="flex flex-wrap items-center gap-3">

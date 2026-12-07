@@ -1,5 +1,5 @@
 import type { StageEntry } from "@/lib/api/types"
-import { daysSince, formatDate } from "@/lib/dates"
+import { daysSince, formatDateTime } from "@/lib/dates"
 import { EXIT_LABELS, STAGE_LABELS } from "@/lib/requisitions"
 import { cn } from "@/lib/utils"
 
@@ -15,9 +15,9 @@ export function StageTimeline({ stages }: { stages: StageEntry[] }) {
             <div className="font-medium text-ink">{STAGE_LABELS[s.stage]}</div>
             <div className="text-ink-body">
               {s.holderLabel}
-              <span className="text-ink-muted"> · from {formatDate(s.enteredAt)}</span>
+              <span className="text-ink-muted"> · from {formatDateTime(s.enteredAt)}</span>
               {s.exitAction && (
-                <span className="text-ink-muted"> · {EXIT_LABELS[s.exitAction] ?? s.exitAction}{s.actorName ? ` by ${s.actorName}` : ""}{s.leftAt ? ` on ${formatDate(s.leftAt)}` : ""}</span>
+                <span className="text-ink-muted"> · {EXIT_LABELS[s.exitAction] ?? s.exitAction}{s.actorName ? ` by ${s.actorName}` : ""}{s.leftAt ? ` on ${formatDateTime(s.leftAt)}` : ""}</span>
               )}
               {s.note && <p className="mt-1 text-ink-soft">“{s.note}”</p>}
             </div>

@@ -15,7 +15,7 @@ import type { HistoryEvent } from "@/lib/api/types"
 import { ASSET_STATUS_LABELS, lifeBar, usefulLifeEnd } from "@/lib/assets"
 import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDate, formatDateTime } from "@/lib/dates"
 import { openBlob } from "@/lib/files"
 import { formatBdt } from "@/lib/money"
 import { can } from "@/lib/permissions"
@@ -62,7 +62,7 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
   ]
   if (a.purchaseCost !== undefined) rows.push(["Cost", a.purchaseCost ? <span className="tabular-nums">{formatBdt(a.purchaseCost)}</span> : "—"])
   if (a.vendorName !== undefined) rows.push(["Vendor", a.vendorName ?? "—"])
-  if (a.retiredAt) rows.push(["Retired", `${formatDate(a.retiredAt)}: ${a.retirementReason ?? ""}`])
+  if (a.retiredAt) rows.push(["Retired", `${formatDateTime(a.retiredAt)}: ${a.retirementReason ?? ""}`])
 
   return (
     <>
@@ -103,7 +103,7 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
                   <div className="min-w-0 text-sm">
                     <div className="font-medium text-ink">{e.title}</div>
                     {e.detail && <div className="whitespace-pre-line text-ink-soft">{e.detail}</div>}
-                    <div className="text-xs text-ink-muted">{formatDate(e.at)}{e.actorName ? ` · ${e.actorName}` : ""}</div>
+                    <div className="text-xs text-ink-muted">{formatDateTime(e.at)}{e.actorName ? ` · ${e.actorName}` : ""}</div>
                   </div>
                 </li>
               ))}

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { ROLE_LABELS } from "@/lib/api/types"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 
 export default function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
@@ -35,9 +35,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         <div><dt className="text-xs text-ink-muted">Email</dt><dd>{u.email}</dd></div>
         <div><dt className="text-xs text-ink-muted">Phone</dt><dd>{u.phone ?? "—"}</dd></div>
         <div><dt className="text-xs text-ink-muted">Designation</dt><dd>{u.designation ?? "—"}</dd></div>
-        <div><dt className="text-xs text-ink-muted">Invite</dt><dd>{u.inviteSentAt ? formatDate(u.inviteSentAt) : "Not sent"}</dd></div>
-        <div><dt className="text-xs text-ink-muted">Last sign-in</dt><dd>{u.lastLoginAt ? formatDate(u.lastLoginAt) : "Never"}</dd></div>
-        <div><dt className="text-xs text-ink-muted">Created</dt><dd>{formatDate(u.createdAt)}</dd></div>
+        <div><dt className="text-xs text-ink-muted">Invite</dt><dd>{u.inviteSentAt ? formatDateTime(u.inviteSentAt) : "Not sent"}</dd></div>
+        <div><dt className="text-xs text-ink-muted">Last sign-in</dt><dd>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}</dd></div>
+        <div><dt className="text-xs text-ink-muted">Created</dt><dd>{formatDateTime(u.createdAt)}</dd></div>
       </dl>
       <section className={CARD}>
         <Heading level="card" className="border-b border-line px-4 py-3">What {u.fullName.split(" ")[0]} can do</Heading>

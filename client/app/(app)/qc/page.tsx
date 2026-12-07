@@ -7,7 +7,7 @@ import { CARD, PageHeader } from "@/components/shell/page"
 import { LoadError, LoadingRows } from "@/components/shell/states"
 import { api } from "@/lib/api/app"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate, waitedLabel } from "@/lib/dates"
+import { formatDateTime, waitedLabel } from "@/lib/dates"
 
 /** Units delivered and waiting for their QC check (01 §4 step 7). Oldest first. */
 export default function QcQueuePage() {
@@ -29,7 +29,7 @@ export default function QcQueuePage() {
                     <span className="block font-medium text-ink">{[u.itemName, u.brand, u.model].filter(Boolean).join(" · ")}</span>
                     <span className="block text-xs text-ink-muted">
                       {u.serialNumber && <span className="font-mono">S/N {u.serialNumber} · </span>}
-                      <span className="font-mono">{u.grnNo}</span> · {formatDate(u.receivedAt)} ({waitedLabel(u.receivedAt)}){u.requisitionRef ? ` · ${u.requisitionRef}` : ""}
+                      <span className="font-mono">{u.grnNo}</span> · {formatDateTime(u.receivedAt)} ({waitedLabel(u.receivedAt)}){u.requisitionRef ? ` · ${u.requisitionRef}` : ""}
                     </span>
                   </span>
                   <span className="text-xs font-medium text-brand-strong">Check →</span>

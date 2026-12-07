@@ -23,7 +23,7 @@ import { isFullRequisition, type DraftBody, type RequesterRequisition } from "@/
 import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
 import { can } from "@/lib/permissions"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 import { REQUESTER_NEXT } from "@/lib/guide"
 import { itemLabel, PUBLIC_STATUS_LABELS, STAGE_LABELS, statusTone } from "@/lib/requisitions"
 import { cn } from "@/lib/utils"
@@ -38,7 +38,7 @@ function RequesterStatus({ r }: { r: RequesterRequisition }) {
       <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[9rem_1fr]">
         <dt className="text-ink-muted">Item</dt><dd>{itemLabel(r.category.name, r.quantity)}</dd>
         <dt className="text-ink-muted">Specification</dt><dd className="whitespace-pre-line">{r.specification}</dd>
-        <dt className="text-ink-muted">Submitted</dt><dd>{r.submittedAt ? formatDate(r.submittedAt) : "—"}</dd>
+        <dt className="text-ink-muted">Submitted</dt><dd>{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</dd>
       </dl>
     </section>
   )

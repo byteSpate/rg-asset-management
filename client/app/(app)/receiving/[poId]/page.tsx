@@ -14,7 +14,7 @@ import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import type { ReceiveBody, Receipt } from "@/lib/api/types"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 import { openBlob, uploadSigned } from "@/lib/files"
 import { formatBdt, parseAmount } from "@/lib/money"
 import { parseInvoiceText, type ParsedInvoice } from "@/lib/ocr/parse-invoice"
@@ -228,7 +228,7 @@ export default function ReceivePage({ params }: { params: Promise<{ poId: string
             {order.receipts.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
                 <span className="font-mono font-medium">{r.grnNo}</span>
-                <span className="flex-1 text-ink-muted">{formatDate(r.receivedAt)} · {r.units} unit{r.units === 1 ? "" : "s"}</span>
+                <span className="flex-1 text-ink-muted">{formatDateTime(r.receivedAt)} · {r.units} unit{r.units === 1 ? "" : "s"}</span>
                 <Button size="sm" variant="outline" disabled={labels.isPending} onClick={() => labels.mutate(r.id)}>Print labels</Button>
               </li>
             ))}

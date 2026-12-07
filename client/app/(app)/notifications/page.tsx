@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDateTime } from "@/lib/dates"
 import { cn } from "@/lib/utils"
 
 export default function NotificationsPage() {
@@ -47,7 +47,7 @@ export default function NotificationsPage() {
                     ? <Link href={n.link} onClick={() => !n.readAt && readOne.mutate(n.id)} className={cn("text-ink hover:underline", n.readAt ? "font-normal" : "font-semibold")}>{n.title}</Link>
                     : <span className={cn("text-ink", n.readAt ? "font-normal" : "font-semibold")}>{n.title}</span>}
                   {n.body && <p className="text-sm text-ink-muted">{n.body}</p>}
-                  <p className="text-xs text-ink-muted">{formatDate(n.createdAt)}</p>
+                  <p className="text-xs text-ink-muted">{formatDateTime(n.createdAt)}</p>
                 </div>
                 {!n.readAt && <Button size="sm" variant="ghost" onClick={() => readOne.mutate(n.id)}>Mark read</Button>}
               </li>

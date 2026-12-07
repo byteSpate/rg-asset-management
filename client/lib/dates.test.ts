@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { daysSince, formatDate } from "./dates"
+import { daysSince, formatDate, formatDateTime } from "./dates"
 
 test("daysSince counts Dhaka calendar days", () => {
   assert.equal(daysSince("2026-11-21T18:30:00Z", new Date("2026-11-22T17:00:00Z")), 0) // both 22 Nov in Dhaka
@@ -24,4 +24,11 @@ test("waitedLabel says today, 1 day, n days", async () => {
   assert.equal(waitedLabel("2026-11-22T01:00:00Z", now), "today")
   assert.equal(waitedLabel("2026-11-21T06:00:00Z", now), "1 day")
   assert.equal(waitedLabel("2026-11-18T06:00:00Z", now), "4 days")
+})
+
+test("formatDateTime adds the Dhaka time, 12-hour with AM/PM, no seconds", () => {
+  assert.equal(formatDateTime("2026-11-22T06:00:00Z"), "22 Nov 2026, 12:00 PM")
+  assert.equal(formatDateTime("2026-11-22T09:45:30Z"), "22 Nov 2026, 3:45 PM")
+  assert.equal(formatDateTime("2026-11-21T18:05:00Z"), "22 Nov 2026, 12:05 AM") // just after midnight in Dhaka
+  assert.equal(formatDateTime("2026-11-22T03:07:00Z"), "22 Nov 2026, 9:07 AM")
 })

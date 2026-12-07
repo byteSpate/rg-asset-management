@@ -16,7 +16,7 @@ import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import type { PurchaseOrder } from "@/lib/api/types"
 import { useToken } from "@/lib/auth/use-token"
-import { formatDate } from "@/lib/dates"
+import { formatDate, formatDateTime } from "@/lib/dates"
 import { formatBdt } from "@/lib/money"
 import { PO_STATUS_LABELS } from "@/lib/purchase-orders"
 
@@ -54,7 +54,7 @@ function Preview({ po }: { po: PurchaseOrder }) {
         </table>
       </div>
       {po.terms && <div><div className="text-xs font-medium text-ink-muted">Terms</div><p className="whitespace-pre-line">{po.terms}</p></div>}
-      <p className="text-ink-muted">{po.approvedByName ? `Approved by ${po.approvedByName}${po.approvedAt ? ` on ${formatDate(po.approvedAt)}` : ""}` : "Not approved yet"}</p>
+      <p className="text-ink-muted">{po.approvedByName ? `Approved by ${po.approvedByName}${po.approvedAt ? ` on ${formatDateTime(po.approvedAt)}` : ""}` : "Not approved yet"}</p>
     </article>
   )
 }
@@ -173,7 +173,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
                   {po.dispatches.map((d, i) => (
                     <li key={i}>
                       <div className="font-medium text-ink">{d.kind === "SEND" ? "Sent" : "Resent"}: {d.status === "FAILED" ? <span className="text-danger">failed</span> : d.status === "LOGGED" ? "recorded only (email is switched off on this server)" : "delivered to the mail server"}</div>
-                      <div className="text-xs text-ink-muted">{formatDate(d.sentAt)} · to {d.to}{d.cc.length ? ` · cc ${d.cc.join(", ")}` : ""}{d.sentByName ? ` · by ${d.sentByName}` : ""}</div>
+                      <div className="text-xs text-ink-muted">{formatDateTime(d.sentAt)} · to {d.to}{d.cc.length ? ` · cc ${d.cc.join(", ")}` : ""}{d.sentByName ? ` · by ${d.sentByName}` : ""}</div>
                       {d.note && <div className="text-xs text-ink-soft">“{d.note}”</div>}
                     </li>
                   ))}
