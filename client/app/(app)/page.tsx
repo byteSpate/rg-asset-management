@@ -85,7 +85,7 @@ export default function HomePage() {
               </thead>
               <tbody>
                 {items.map((i) => (
-                  <tr key={`${i.kind}-${i.refNo}`} className="border-t border-line hover:bg-surface-sunken/60">
+                  <tr key={`${i.kind}-${i.href}`} className="border-t border-line hover:bg-surface-sunken/60">
                     <td className="px-4 py-2.5 font-mono font-medium whitespace-nowrap"><span className="inline-flex items-center gap-2"><SunArc className="h-2 w-4 shrink-0" /><Link href={i.href} className="text-brand-strong underline-offset-4 hover:underline">{i.refNo}</Link></span></td>
                     <td className="px-4 py-2.5"><Link href={i.href} className="underline-offset-4 hover:text-brand-strong hover:underline">{i.title}</Link></td>
                     {!setupOnly && <>
