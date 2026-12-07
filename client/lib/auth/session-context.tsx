@@ -14,6 +14,11 @@ interface SessionContextValue {
   accessToken: string | null
   /** From GET /api/auth/me. Used only to show or hide navigation; the server decides. */
   permissions: ReadonlySet<PermissionKey>
+  /**
+   * True once `permissions` really came from the server. After sign-in the person is "authenticated" a
+   * moment before their permissions arrive; anything that turns people away from a page must wait for this.
+   */
+  permissionsReady: boolean
   status: SessionStatus
   setSession: (accessToken: string, user: PublicUser) => void
   clearSession: () => Promise<void>
@@ -31,6 +36,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null)
   const [accessToken, setAccessToken] = useState<string | null>(null)
   const [permissions, setPermissions] = useState<ReadonlySet<PermissionKey>>(NONE)
+  const [permissionsReady, setPermissionsReady] = useState(false)
   const [status, setStatus] = useState<SessionStatus>("loading")
 
   useEffect(() => {
@@ -45,6 +51,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setAccessToken(null)
         setUser(null)
         setPermissions(NONE)
+        setPermissionsReady(false)
         setStatus("unauthenticated")
       }
     })
@@ -62,10 +69,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     getMe(accessToken)
       .then((me) => {
-        if (!cancelled) setPermissions(new Set(me.permissions))
+        if (cancelled) return
+        setPermissions(new Set(me.permissions))
+        setPermissionsReady(true)
       })
       .catch(() => {
-        if (!cancelled) setPermissions(NONE)
+        // Not known: never treat an empty list from a failed lookup as "no access" (that would lock everyone out).
+        if (cancelled) return
+        setPermissions(NONE)
+        setPermissionsReady(false)
       })
     return () => {
       cancelled = true
@@ -83,12 +95,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setAccessToken(null)
     setUser(null)
     setPermissions(NONE)
+    setPermissionsReady(false)
     setStatus("unauthenticated")
   }, [])
 
   const value = useMemo(
-    () => ({ user, accessToken, permissions, status, setSession, clearSession }),
-    [user, accessToken, permissions, status, setSession, clearSession]
+    () => ({ user, accessToken, permissions, permissionsReady, status, setSession, clearSession }),
+    [user, accessToken, permissions, permissionsReady, status, setSession, clearSession]
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

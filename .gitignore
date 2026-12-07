@@ -16,3 +16,6 @@ server/.dev-login.txt
 
 # Local file storage (MEDIA_DRIVER=local): uploaded files stay on this machine.
 .local-media/
+
+# OCR language data the app downloads on first use (tesseract.js)
+*.traineddata

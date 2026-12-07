@@ -12,9 +12,11 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/app"
 import { toastError } from "@/lib/api/errors"
 import type { Requisition } from "@/lib/api/types"
+import { useSession } from "@/lib/auth/session-context"
 import { useToken } from "@/lib/auth/use-token"
 import { formatDate } from "@/lib/dates"
 import { formatBdt } from "@/lib/money"
+import { canOpen } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s))
@@ -22,6 +24,7 @@ const num = (s: string) => (s.trim() === "" ? null : Number(s))
 /** Quotations for one requisition: record, compare side by side, choose, approve (01-product-design §4 steps 4a–4b). */
 export function QuotationsPanel({ r }: { r: Requisition }) {
   const token = useToken()
+  const { permissions } = useSession()
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ["quotations", r.id], queryFn: () => api.quotations(token, r.id) })
   const vendors = useQuery({ queryKey: ["vendors", "active"], queryFn: () => api.vendors(token), enabled: r.can.manageQuotes })
@@ -67,7 +70,9 @@ export function QuotationsPanel({ r }: { r: Requisition }) {
     <section className={`${CARD} min-w-0`} aria-labelledby="quotes">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <Heading level="card" id="quotes" className="flex items-center gap-2">{waitingForMe && <SunArc />}Quotations</Heading>
-        {r.purchaseOrder && <Link href={`/purchase-orders/${r.purchaseOrder.id}`} className="ml-auto font-mono text-sm text-brand-strong underline-offset-4 hover:underline">{r.purchaseOrder.poNo}</Link>}
+        {r.purchaseOrder && (canOpen(`/purchase-orders/${r.purchaseOrder.id}`, permissions)
+          ? <Link href={`/purchase-orders/${r.purchaseOrder.id}`} className="ml-auto font-mono text-sm text-brand-strong underline-offset-4 hover:underline">{r.purchaseOrder.poNo}</Link>
+          : <span className="ml-auto font-mono text-sm text-ink-muted">{r.purchaseOrder.poNo}</span>)}
       </div>
 
       {list.isPending ? <p className="px-4 py-6 text-sm text-ink-muted">Loading…</p> : quotes.length === 0 ? (

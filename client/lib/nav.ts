@@ -38,3 +38,27 @@ export const NAV_ITEMS: NavItem[] = [
 export function visibleNav(perms: ReadonlySet<PermissionKey>): NavItem[] {
   return NAV_ITEMS.filter((i) => can(perms, ...i.anyOf))
 }
+
+/**
+ * Pages that need more than being signed in, beyond the menu: the detail and sub-pages of each section.
+ * The longest matching prefix wins (a later rule beats an earlier one of the same length); a page not listed here is left to the server, which still decides.
+ * The server is the authority on every request; this only turns people away from a page they cannot use,
+ * instead of showing it broken.
+ */
+const NEW_REQUISITION: PermissionKey[] = ["requisition.create"]
+const ROUTE_RULES: { prefix: string; anyOf: PermissionKey[]; /** Also required, on top of one of `anyOf`. */ allOf?: PermissionKey[] }[] = [
+  ...NAV_ITEMS.filter((i) => i.href !== "/" && i.anyOf.length > 0).map((i) => ({ prefix: i.href, anyOf: i.anyOf })),
+  // The server's rule for reading a PO: prices, and also making or approving POs, or seeing every requisition.
+  { prefix: "/purchase-orders", anyOf: ["po.manage", "po.approve", "requisition.view_all"], allOf: ["price.view"] },
+  { prefix: "/requisitions/new", anyOf: NEW_REQUISITION },
+  { prefix: "/admin/users/import", anyOf: ["user.manage"] },
+]
+
+export function canOpen(pathname: string, perms: ReadonlySet<PermissionKey>): boolean {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
+  let best: (typeof ROUTE_RULES)[number] | undefined
+  for (const r of ROUTE_RULES) {
+    if ((path === r.prefix || path.startsWith(`${r.prefix}/`)) && (!best || r.prefix.length >= best.prefix.length)) best = r
+  }
+  return best ? can(perms, ...best.anyOf) && (best.allOf ?? []).every((k) => perms.has(k)) : true
+}
