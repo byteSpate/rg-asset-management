@@ -202,7 +202,7 @@ export const ROLE_GUIDE: Record<Role, { does: string; cta?: { label: string; hre
   PROCUREMENT: { does: "You collect vendor quotations, choose the best one, and prepare purchase orders.", cta: { label: "See purchase orders", href: "/purchase-orders" } },
   STORE: { does: "You record deliveries from vendors: the invoice and each unit's serial number.", cta: { label: "Go to Receiving", href: "/receiving" } },
   QC: { does: "You inspect each delivered unit against its checklist and pass or fail it. A passed unit gets its Asset Tag.", cta: { label: "Go to QC", href: "/qc" } },
-  FINANCE: { does: "You can see prices, purchase orders and reports.", cta: { label: "See reports", href: "/reports" } },
+  FINANCE: { does: "You can see every item the company owns, who holds it, and the reports. Prices and vendors are not shown to you.", cta: { label: "See reports", href: "/reports" } },
   MANAGEMENT: { does: "You follow every request from start to finish and read the reports. You don't need to act on anything.", cta: { label: "See tracking", href: "/tracking" } },
   SYS_ADMIN: { does: "You set the app up: people, departments, categories and settings.", cta: { label: "Manage users", href: "/admin/users" } },
 }
