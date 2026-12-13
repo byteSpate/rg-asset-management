@@ -2,6 +2,18 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "api-local",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd server && npm run dev"],
+      "port": 4000
+    },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd client && npm run dev"],
+      "port": 3000
+    },
+    {
       "name": "api-testdb",
       "runtimeExecutable": "bash",
       "runtimeArgs": [
